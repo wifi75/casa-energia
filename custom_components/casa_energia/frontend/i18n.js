@@ -281,6 +281,8 @@ export const CATALOG = {
   "✓ Lascia vuoto: sto già usando la media dei banchi.": ["✓ Leave it empty: already using the average of the packs.", "✓ Laissez vide : la moyenne des bancs est déjà utilisée.", "✓ Leer lassen: Der Mittelwert der Bänke wird bereits verwendet.", "✓ Déjalo vacío: ya se usa la media de los bancos."],
   "Sotto le caselle vuote è scritto quale sensore si sta usando.": ["Empty fields now say which sensor is being used.", "Les champs vides indiquent le capteur utilisé.", "Leere Felder zeigen, welcher Sensor verwendet wird.", "Las casillas vacías indican qué sensor se usa."],
   "Lo sfondo dei riquadri sul disegno segue le scritte.": ["The background of the boxes on the drawing now fits the text.", "Le fond des encadrés suit maintenant le texte.", "Der Hintergrund der Felder passt sich dem Text an.", "El fondo de los recuadros se ajusta al texto."],
+  "Corretto lo spostamento dei riquadri nell'anteprima.": ["Fixed moving the boxes in the preview.", "Déplacement des encadrés corrigé dans l'aperçu.", "Verschieben der Felder in der Vorschau korrigiert.", "Corregido el desplazamiento de los recuadros en la vista previa."],
+  "Riquadri sul disegno stretti e di larghezza fissa.": ["Boxes on the drawing are compact and have a fixed width.", "Encadrés compacts et de largeur fixe sur le dessin.", "Felder auf der Zeichnung sind schmal und haben eine feste Breite.", "Recuadros del dibujo compactos y de ancho fijo."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

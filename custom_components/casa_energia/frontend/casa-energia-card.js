@@ -18,12 +18,13 @@ ${CHART_CSS}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
 :is(.v,.fv){font-variant-numeric:tabular-nums}
 .v{--bw:min(42%,162px);width:max-content;max-width:var(--bw);overflow-wrap:normal}.stage:not([data-sky=notte]) .v.t::before,.v[data-moved]::before{inset:-4px -6px}.v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fv,.fv[data-moved]{width:150px;justify-content:center;white-space:nowrap}.fv.wide,.fv.wide[data-moved]{width:238px}
-.fv{gap:8px;padding:5px 10px;right:auto;left:50%;transform:translateX(-50%)}.fv em{font-style:normal}.fv b{font-size:15px;font-weight:700}.fv .now{color:#ffd23f}.fv>span+s+span{color:#cbd5df}.fv>span+s+span b{color:#fff}.fv s{width:1px;height:14px;background:rgba(255,255,255,.28);text-decoration:none}.fv.wide em{display:none}
+.fv,.fv[data-moved]{width:max-content;justify-content:center;white-space:nowrap}
+.fv{gap:6px;padding:3px 9px 3px 7px;right:auto;left:50%;transform:translateX(-50%)}.fv em{font-style:normal}.fv b{font-size:15px;font-weight:700}.fv .now{color:#ffd23f}.fv>span+s+span{color:#cbd5df}.fv>span+s+span b{color:#fff}.fv s{width:1px;height:14px;background:rgba(255,255,255,.28);text-decoration:none}.fv.wide em{display:none}
 :is(.v,.fv)[data-moved]{right:auto;bottom:auto;max-width:none;transform:none;transform-origin:top left;margin:0}
 .v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px;background:rgba(12,24,38,.66);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
-:host([preview]) :is(.v,.fv)[data-box]{cursor:move;touch-action:none;user-select:none;pointer-events:auto}
+:host([preview]) :is(.v,.fv)[data-box] *{cursor:move!important}
+:host([preview]) :is(.v,.fv)[data-box]{cursor:move!important;touch-action:none;user-select:none;pointer-events:auto}
 :host([preview]) [data-go],:host([preview]) .scene [data-e]:not([data-e=""]){cursor:pointer;pointer-events:auto}
 :host([preview]) [data-go]:hover{outline:2px solid #5aa9ff;outline-offset:-2px;border-radius:8px}
 .lh{display:flex;align-items:center;gap:5px;padding:13px 16px 9px;font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
@@ -127,7 +128,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _render(force) {
-    if (!this._hass || (this._grab && this._grab.moved)) return; // mentre si trascina non si ridisegna
+    if (!this._hass || this._grab) return; // con un riquadro afferrato non si ridisegna: sparirebbe da sotto il mouse
     const c = this._effective();
     if (!c) {
       this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty">${this._error ? `Casa Energia: ${esc(tr(this._error))}` : tr("Carico la configurazione…")}</div></ha-card>`;
@@ -178,20 +179,35 @@ class CasaEnergiaCard extends HTMLElement {
         slot.innerHTML = v;
         slot._html = v;
         for (const el of slot.querySelectorAll("[data-place]")) el.style.cssText += `;${el.dataset.place}`;
-        if (k === "over") this._fit(slot, c);
+        if (k === "over" || k === "pv") this._fit(slot, c);
       }
     }
   }
 
-  /* Lo sfondo segue le scritte. Si allarga quando serve ma non si restringe, per non ballare a ogni valore. */
+  /* Larghezze fisse ma strette: si misura una copia col valore più lungo che ci può stare.
+     Non dipendono dai valori, quindi il riquadro non si muove mai quando cambiano. */
   _fit(slot, c) {
-    const setup = JSON.stringify([this.offsetWidth, c.look, c.boxes, c.texts, c.solar, c.battery.name, c.grid.name, c.home.name, this._lang]);
-    if (setup !== this._setup) { this._setup = setup; this._wide = {}; }
-    slot.querySelectorAll(".v").forEach((el, i) => {
-      const key = el.dataset.box || i, before = this._wide[key] || 0;
-      if (before) el.style.minWidth = `${before}px`;
-      this._wide[key] = Math.max(before, el.offsetWidth);
-    });
+    const later = (p) => say(c, p, { t: "88:88" });
+    const spare = { bat: later("vuota alle {t}"), grid: `${say(c, "immetto")} · 888,8 V` };
+    const longer = [[say(c, "carica"), say(c, "scarica")], [say(c, "a riposo"), `${say(c, "scarica")} 88,88 kW`], [say(c, "ferma"), say(c, "immetto")], [say(c, "prelevo"), say(c, "immetto")]];
+    for (const el of slot.querySelectorAll(".v,.fv")) {
+      const copy = el.cloneNode(true), texts = [], walk = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) texts.push(walk.currentNode);
+      const kind = /(^|\.)battery$/.test(el.dataset.box) ? "bat" : /(^|\.)grid$/.test(el.dataset.box) ? "grid" : "";
+      for (const t of texts) {
+        let v = t.nodeValue;
+        if (v === "\u00a0") v = spare[kind] || v;
+        for (const [from, to] of longer) if (v.startsWith(from) && !v.startsWith(to)) v = v.replace(from, () => to);
+        const percent = t.parentElement.tagName === "B" && t.nextSibling && t.nextSibling.textContent.trim() === "%";
+        v = percent ? "100" : v.replace(/\d{1,2}:\d{2}|\d+(?:[.,]\d+)?/g, (n) => (n.includes(":") ? "88:88" : "88,88"));
+        if (v.trim() === "W") v = v.replace("W", "kW");
+        t.nodeValue = v.replace(/(88,88\s?)W\b/g, "$1kW");
+      }
+      copy.style.cssText += ";visibility:hidden;width:max-content;min-width:0;left:0;right:auto";
+      el.after(copy);
+      el.style.width = `${copy.offsetWidth + 1}px`;
+      copy.remove();
+    }
   }
 
   _build() {
@@ -348,6 +364,7 @@ class CasaEnergiaCard extends HTMLElement {
     const g = this._grab;
     if (!g) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (e.type === "pointermove" && e.buttons === 0 && !g.moved) { this._grab = null; return; } // rilasciato fuori
     if (e.type === "pointermove") {
       if (!g.moved && Math.hypot(dx, dy) < 4) return;
       g.moved = true;

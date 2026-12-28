@@ -2,8 +2,8 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.14 (rilasciata), branch `main`
-- **Fatto per ultimo:** sfondo dei riquadri adattato alle scritte, indicazione del sensore usato sotto le caselle vuote; prima: nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
+- **Aggiornato:** 2026-12-28, versione 0.1.15 (commit locale, non ancora pubblicata), branch `main`
+- **Fatto per ultimo:** riquadri sul disegno a larghezza fissa e stretta, corretti croce e trascinamento; prima: sfondo dei riquadri adattato alle scritte, indicazione del sensore usato sotto le caselle vuote; prima: nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
 - **In uso:** installata sul Home Assistant di casa (almeno 0.1.12), Card 1 aggiunta alla plancia; nessun errore nel registro
 - **In corso:** niente di aperto nel codice
 - **Prossimo passo:** guardare a video il riquadro FV e i quattro grafici della Card 1 sulla plancia e correggere ciò che non torna

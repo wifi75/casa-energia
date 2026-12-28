@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.15 - 2026-12-28
+
+- Nell'anteprima la croce di spostamento compare su tutto il riquadro, scritte comprese.
+- I riquadri seguono il mouse anche se i valori cambiano mentre li trascini.
+- Riquadri sul disegno, compreso quello in alto: larghezza fissa e stretta, misurata sul valore più lungo possibile; non si muovono quando i valori cambiano.
+
 ## 0.1.14 - 2026-12-28
 
 - Sotto le caselle sensore vuote è scritto quale sensore si sta già usando.
