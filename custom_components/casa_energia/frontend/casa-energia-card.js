@@ -9,6 +9,7 @@ const CSS = `
 .ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sec{border-top:1px solid var(--hair)}
+.blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
 :is(.v,.fv)[data-moved]{right:auto;bottom:auto;width:max-content;max-width:none;transform:none;transform-origin:top left;margin:0}
@@ -106,7 +107,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _entities(c) {
-    return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.battery.power, c.battery.soc, c.battery.voltage,
+    return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.battery.power, c.battery.soc, c.battery.voltage, c.battery.current,
       c.grid.power, c.grid.voltage, c.home.power, c.pdc.mode, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
   }
 
@@ -135,7 +136,7 @@ class CasaEnergiaCard extends HTMLElement {
 
     /* Il disegno si rifà solo quando cambia qualcosa di visibile, così le animazioni non ripartono. */
     const sig = JSON.stringify([c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
-      m.grid && m.grid.dir, m.battery && [m.battery.dir, m.banks.map((b) => Math.round((b.level || 0) / 4)), Math.round((m.battery.soc || 0) / 4)],
+      m.grid && m.grid.dir, m.battery && [m.battery.dir, m.banks.map((b) => Math.round((b.level || 0) / 4)), Math.round(m.battery.soc || 0)],
       m.loads.map((l) => [l.kind, l.active]), m.home && m.home.w > 10, c.look === "schema" ? [m.solar.map((x) => x.w), m.grid, m.home, m.battery && [m.battery.w, m.battery.soc]] : 0,
       c.look === "sezione" ? m.loads.filter((l) => l.kind === "plug").map((l) => Math.round((l.w || 0) / 20)) : 0, c.texts, c.look === "schema" ? [c.grid.name, c.home.name, c.battery.name] : 0]);
     if (this._key == null || this._built !== c.look) { this._build(); this._built = c.look; this._key = ""; }

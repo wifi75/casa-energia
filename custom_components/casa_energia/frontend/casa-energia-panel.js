@@ -171,7 +171,7 @@ class CasaEnergiaPanel extends HTMLElement {
   }
   _entity(label, path, domains, help = "") {
     const kind = fieldKind(path), id = get(this._draft, path) || "";
-    const need = { power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
+    const need = { power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), current: tr("Serve un sensore di corrente in ampere (A)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
     const unit = id && this._hass.states[id] ? this._hass.states[id].attributes.unit_of_measurement : "";
     const wrong = unitFits(kind, unit) ? "" : `<span class="bad">${esc(tr("⚠ Questo sensore è in {u}: qui non va bene, il valore non viene mostrato.", { u: unit }))}</span>`;
     return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(id)}" placeholder="${tr("Cerca per nome o entità…")}" autocomplete="off" aria-label="${label}"></div>`, [need ? `<b>${need}</b>` : "", help, wrong].filter(Boolean).join("<br>"), true);
@@ -237,7 +237,19 @@ class CasaEnergiaPanel extends HTMLElement {
       + this._list("batteries", (b, i) => ({ icon: "bat", color: "#22c55e", name: tr("Batteria {n}", { n: i + 1 }), entities: [b.soc, b.remaining], value: "" }), (b, i) =>
         this._entity(tr("Carica (%)"), `batteries.${i}.soc`, POWER) + this._entity(tr("Potenza in carica"), `batteries.${i}.charge`, POWER) + this._entity(tr("Potenza in scarica"), `batteries.${i}.discharge`, POWER)
         + this._entity(tr("Capacità residua"), `batteries.${i}.remaining`, POWER, tr("In Ah, Wh o kWh.")) + this._number(tr("Capacità totale del banco (kWh)"), `batteries.${i}.capacity_kwh`))
-      + `<h4>${tr("Impianto di accumulo")}</h4><div class="box"><div class="form">${this._text(tr("Nome"), "battery.name", "", tr("Batterie"))}${this._entity(tr("Potenza totale"), "battery.power", POWER, tr("Positiva quando scarica."))}${this._entity(tr("Carica totale (%)"), "battery.soc", POWER, tr("Se manca si usa la media dei banchi."))}${this._entity(tr("Tensione"), "battery.voltage", POWER)}${this._number(tr("Capacità totale (kWh)"), "battery.capacity_kwh", tr("Serve per il tempo alla carica piena."))}${this._number(tr("Percentuale che vale 100%"), "battery.soc_full", tr("Se le tue batterie si fermano prima, per esempio a 95."), "100")}${this._number(tr("Tensione nominale (V)"), "battery.nominal_v", tr("Per convertire gli Ah in kWh."), "51.2")}<div class="wide">${this._switch(tr("Il sensore di potenza è positivo quando carica"), "battery.invert")}</div></div></div>`;
+      + `<h4>${tr("Impianto di accumulo")}</h4><div class="box"><div class="form">${this._text(tr("Nome"), "battery.name", "", tr("Batterie"))}${this._entity(tr("Potenza totale"), "battery.power", POWER, tr("Positiva quando scarica."))}${this._entity(tr("Tensione"), "battery.voltage", POWER)}${this._number(tr("Capacità totale (kWh)"), "battery.capacity_kwh", tr("Serve per il tempo alla carica piena."))}${this._number(tr("Tensione nominale (V)"), "battery.nominal_v", tr("Per convertire gli Ah in kWh."), "51.2")}<div class="wide">${this._switch(tr("Il sensore di potenza è positivo quando carica"), "battery.invert")}</div></div></div>${this._soc()}`;
+  }
+  /* due modi di calcolare la percentuale: dal BMS (con carica finita forzata) o dalla tensione */
+  _soc() {
+    const method = this._draft.battery.soc_method;
+    const fields = method === "voltage"
+      ? this._number(tr("Tensione a batteria scarica (V)"), "battery.v_empty") + this._number(tr("Tensione a batteria piena (V)"), "battery.v_full")
+        + `<p class="help wide">${tr("Stima indicativa: con le batterie LiFePO4 la tensione resta quasi ferma per gran parte della carica. Usa il sensore di tensione qui sopra.")}</p>`
+      : this._entity(tr("Carica totale (%)"), "battery.soc", POWER, tr("Se manca si usa la media dei banchi."))
+        + this._number(tr("Percentuale che vale 100%"), "battery.soc_full", tr("Se le tue batterie si fermano prima, per esempio a 95."), "100")
+        + this._entity(tr("Corrente della batteria"), "battery.current", POWER, tr("Se la scegli, a fine carica la percentuale va a 100%. Negativa quando carica."))
+        + this._number(tr("Carica finita: tensione almeno (V)"), "battery.full_v") + this._number(tr("Carica finita: corrente sotto (A)"), "battery.full_a");
+    return `<h4>${tr("Come calcolare la percentuale")}</h4>${this._seg("battery.soc_method", [["soc", "Dal BMS (SOC)"], ["voltage", "Dalla tensione"]])}<div class="box" style="margin-top:12px"><div class="form">${fields}</div></div>`;
   }
   _page_rete() {
     return `<h2>${tr("Rete e casa")}</h2><p class="lead">${tr("Il contatore e il consumo totale di casa.")}</p><div class="box"><div class="form">${this._text(tr("Nome"), "grid.name", "", tr("Rete"))}${this._entity(tr("Potenza di rete"), "grid.power", POWER, tr("Positiva quando prelevi, negativa quando immetti."))}${this._entity(tr("Tensione di rete"), "grid.voltage", POWER)}<div class="wide">${this._switch(tr("Il sensore è positivo quando immetto"), "grid.invert")}</div></div></div><h4>${tr("Casa")}</h4><div class="box"><div class="form">${this._text(tr("Nome"), "home.name", "", tr("Casa"))}${this._entity(tr("Consumo totale di casa"), "home.power", POWER)}</div></div>`;

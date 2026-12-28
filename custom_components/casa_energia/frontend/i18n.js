@@ -195,6 +195,18 @@ export const CATALOG = {
   "Scritte sulla card": ["Texts on the card", "Textes sur la carte", "Texte auf der Karte", "Textos de la tarjeta"],
   "Lascia vuoto per usare la scritta normale. Le parti tra parentesi graffe, come {t}, sono i valori.": ["Leave empty to keep the standard text. Parts in braces, like {t}, are the values.", "Laisser vide pour garder le texte normal. Les parties entre accolades, comme {t}, sont les valeurs.", "Leer lassen, um den Standardtext zu behalten. Teile in geschweiften Klammern wie {t} sind die Werte.", "Déjalo vacío para usar el texto normal. Las partes entre llaves, como {t}, son los valores."],
   "Tocca un riquadro per modificarlo.": ["Tap a box to edit it.", "Touchez un élément pour le modifier.", "Zum Bearbeiten ein Feld antippen.", "Toca un recuadro para editarlo."],
+  // percentuale batteria
+  "Come calcolare la percentuale": ["How to compute the percentage", "Calcul du pourcentage", "Berechnung des Prozentwerts", "Cómo calcular el porcentaje"],
+  "Dal BMS (SOC)": ["From the BMS (SOC)", "Depuis le BMS (SOC)", "Vom BMS (SOC)", "Desde el BMS (SOC)"],
+  "Dalla tensione": ["From voltage", "Depuis la tension", "Aus der Spannung", "Desde la tensión"],
+  "Tensione a batteria scarica (V)": ["Voltage when empty (V)", "Tension batterie vide (V)", "Spannung bei leerer Batterie (V)", "Tensión con batería vacía (V)"],
+  "Tensione a batteria piena (V)": ["Voltage when full (V)", "Tension batterie pleine (V)", "Spannung bei voller Batterie (V)", "Tensión con batería llena (V)"],
+  "Stima indicativa: con le batterie LiFePO4 la tensione resta quasi ferma per gran parte della carica. Usa il sensore di tensione qui sopra.": ["Rough estimate: on LiFePO4 batteries the voltage barely moves for most of the charge. Uses the voltage sensor above.", "Estimation approximative : sur les batteries LiFePO4 la tension varie peu pendant une grande partie de la charge. Utilise le capteur de tension ci-dessus.", "Grobe Schätzung: Bei LiFePO4-Batterien ändert sich die Spannung über weite Teile der Ladung kaum. Nutzt den Spannungssensor oben.", "Estimación orientativa: en las baterías LiFePO4 la tensión casi no varía en gran parte de la carga. Usa el sensor de tensión de arriba."],
+  "Corrente della batteria": ["Battery current", "Courant de la batterie", "Batteriestrom", "Corriente de la batería"],
+  "Se la scegli, a fine carica la percentuale va a 100%. Negativa quando carica.": ["If set, the percentage goes to 100% when charging ends. Negative while charging.", "Si choisi, le pourcentage passe à 100 % en fin de charge. Négatif en charge.", "Falls gewählt, springt der Wert am Ladeende auf 100 %. Negativ beim Laden.", "Si se elige, el porcentaje pasa a 100 % al terminar la carga. Negativa al cargar."],
+  "Carica finita: tensione almeno (V)": ["Charge complete: voltage at least (V)", "Fin de charge : tension au moins (V)", "Ladeende: Spannung mindestens (V)", "Fin de carga: tensión mínima (V)"],
+  "Carica finita: corrente sotto (A)": ["Charge complete: current below (A)", "Fin de charge : courant inférieur à (A)", "Ladeende: Strom unter (A)", "Fin de carga: corriente inferior a (A)"],
+  "Serve un sensore di corrente in ampere (A).": ["Needs a current sensor in amperes (A).", "Il faut un capteur de courant en ampères (A).", "Benötigt wird ein Stromsensor in Ampere (A).", "Se necesita un sensor de corriente en amperios (A)."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

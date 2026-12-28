@@ -12,11 +12,12 @@ const POWER_UNITS = ["", "w", "kw", "mw"];
 const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.map(([k]) => k)])].filter((k) => SECTIONS.some(([s]) => s === k));
 
 /* Che unità serve a ogni campo: la potenza di adesso (W) non è l'energia accumulata (kWh). */
-const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"] };
+const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"], current: ["a", "ma"] };
 export function fieldKind(path) {
   if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity)$/.test(path)) return "power";
   if (/(^|\.)soc$/.test(path)) return "percent";
   if (/\.voltage$/.test(path)) return "voltage";
+  if (/\.current$/.test(path)) return "current";
   return /\.remaining$/.test(path) ? "capacity" : "";
 }
 export const unitFits = (kind, unit) => !kind || !unit || UNITS[kind].includes(String(unit).trim().toLowerCase());
@@ -77,7 +78,8 @@ export function normalizeConfig(raw) {
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
-    battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2) },
+    battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2),
+      soc_method: bat.soc_method === "voltage" ? "voltage" : "soc", current: str(bat.current), full_v: num(bat.full_v, 55), full_a: num(bat.full_a, 12), v_empty: num(bat.v_empty, 48), v_full: num(bat.v_full, 55) },
     grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage) },
     home: { name: str(home.name), power: str(home.power) },
     pdc: { mode: str(pdc.mode) },
@@ -125,6 +127,13 @@ export function computeModel(config, states, now) {
     };
   });
 
+  /* Carica finita: tensione alta e corrente di carica ormai piccola (negativa = carica), anche se il BMS segna meno. */
+  const volts = value(states, b.voltage);
+  let amps = value(states, b.current);
+  if (amps !== null) amps *= (unit(states, b.current) === "ma" ? 0.001 : 1) * (b.invert ? -1 : 1);
+  const full = b.soc_method === "soc" && volts !== null && amps !== null && volts >= b.full_v && amps < 0 && amps > -b.full_a;
+  if (full) for (const x of banks) if (x.level !== null) x.level = 100;
+
   let battery = null;
   if (banks.length || b.power || b.soc) {
     let w = watts(states, b.power);
@@ -133,9 +142,11 @@ export function computeModel(config, states, now) {
       const flows = banks.filter((x) => x.in !== null || x.out !== null);
       if (flows.length) w = flows.reduce((a, x) => a + (x.out || 0) - (x.in || 0), 0);
     }
-    const soc = b.soc ? scale(value(states, b.soc)) : mean(banks.map((x) => x.level));
+    let soc = b.soc ? scale(value(states, b.soc)) : mean(banks.map((x) => x.level));
+    if (b.soc_method === "voltage") soc = volts === null || b.v_full <= b.v_empty ? null : Math.max(0, Math.min(100, ((volts - b.v_empty) * 100) / (b.v_full - b.v_empty)));
+    else if (full) soc = 100;
     const capacity = b.capacity_kwh || sum(banks.map((x) => x.capacity_kwh));
-    const measured = banks.length && banks.every((x) => x.kwh !== null) ? sum(banks.map((x) => x.kwh)) : null;
+    const measured = b.soc_method === "soc" && banks.length && banks.every((x) => x.kwh !== null) ? sum(banks.map((x) => x.kwh)) : null;
     const kwh = measured !== null ? measured : capacity && soc !== null ? (soc / 100) * capacity : null;
     const dir = w === null || Math.abs(w) <= IDLE ? "idle" : w > 0 ? "discharge" : "charge";
     let hours = null;

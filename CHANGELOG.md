@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 - 2026-12-28
+
+- Casa 3D: al posto delle due torrette un armadio batterie piccolo, con 10 tacche per banco, percentuale e tacca che lampeggia in carica o in scarica.
+- Percentuale batteria: dal BMS, con 100% a fine carica (tensione e corrente, soglie modificabili), oppure calcolata dalla tensione.
+
 ## 0.1.3 - 2026-12-28
 
 - Toccando un riquadro nell'anteprima si apre la sua sezione, con il campo selezionato.

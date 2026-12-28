@@ -139,3 +139,14 @@ test("posizione e dimensione dei riquadri restano nei limiti, il resto si scarta
   const c = normalizeConfig({ boxes: { "casa.solar": { x: 12.345, y: 140, s: 3 }, "casa.fv": { x: 5 }, "casa.grid": { s: 1 }, "altro.x": { x: 1, y: 1 } } });
   assert.deepEqual(c.boxes, { "casa.solar": { x: 12.35, y: 100, s: 1.6 } });
 });
+
+test("percentuale batteria: dal BMS con carica finita, oppure dalla tensione", () => {
+  const base = { batteries: [{ soc: "sensor.s" }], battery: { voltage: "sensor.v", current: "sensor.i", soc_full: 95 } };
+  const states = (v, i) => ({ "sensor.s": { state: "76", attributes: {} }, "sensor.v": { state: String(v), attributes: {} }, "sensor.i": { state: String(i), attributes: { unit_of_measurement: "A" } } });
+  const soc = (battery, v, i) => { const m = computeModel(normalizeConfig({ ...base, battery: { ...base.battery, ...battery } }), states(v, i), 0); return [Math.round(m.battery.soc), Math.round(m.banks[0].level)]; };
+  assert.deepEqual(soc({}, 55.2, -5), [100, 100]);
+  for (const [v, i] of [[54.9, -5], [55.2, -20], [55.2, 0], [55.2, 3]]) assert.deepEqual(soc({}, v, i), [80, 80], `${v} V ${i} A`);
+  assert.deepEqual(soc({ current: "" }, 55.2, -5), [80, 80]);
+  assert.equal(soc({ soc_method: "voltage" }, 51.5, -5)[0], 50);
+  assert.equal(soc({ soc_method: "voltage" }, 60, -5)[0], 100);
+});
