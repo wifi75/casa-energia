@@ -9,7 +9,7 @@
 - **Da verificare o in attesa:**
   - la parte Python non è mai stata eseguita in un Home Assistant vero
   - conferma dell'utente per l'installazione (richiede un riavvio)
-  - conferma per la release 0.1.0 (consigliata dopo la prova)
+  - release 0.1.0: per ora no (solo push), la card non è ancora stata provata
 - **Per ripartire:** `npm test`; `python3 -m http.server` e `/tools/demo.html`
 
 ## Più avanti

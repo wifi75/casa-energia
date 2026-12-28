@@ -18,6 +18,7 @@ Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotov
 ## Comandi
 
 - Test: `npm test`
+- Analisi Python: `ruff check custom_components tools`
 - Prova senza Home Assistant: `python3 -m http.server`, poi `/tools/demo.html`
 - Rigenerare `art.js`: `python3 tools/estrai_grafica.py <percorso>/kronoterm-schedule-card.js` (le modifiche alla grafica, come la scala della pompa di calore, stanno in questo script)
 - Controlli HACS, hassfest e test: GitHub Actions a ogni push
