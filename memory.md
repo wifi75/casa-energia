@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.25 (commit locale, non ancora pubblicata), branch `main`
+- **Aggiornato:** 2026-12-28, versione 0.1.25 rilasciata, branch `main`
 - **Fatto per ultimo:** Casa 3D rifatta (casa.js) con bollitore, climatizzatori, colonnina, auto a colori, tetto pieno; prima: riquadri sul disegno trasparenti con cursore, luna che sale e diventa piena, cavo del traliccio lontano dalla sirena; prima: allarme facoltativo sul disegno (sirena a tre stati, pagina Allarme) e ingranaggio libero nello schema; prima: la Card 1 senza grafici attivi non compare sulla plancia; prima: intestazione spenta di partenza e ingranaggio sotto il disegno; prima: riquadri sul disegno a larghezza fissa e stretta, corretti croce e trascinamento; prima: sfondo dei riquadri adattato alle scritte, indicazione del sensore usato sotto le caselle vuote; prima: nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
 - **In uso:** installata sul Home Assistant di casa (almeno 0.1.12), Card 1 aggiunta alla plancia; nessun errore nel registro
 - **In corso:** niente di aperto nel codice
