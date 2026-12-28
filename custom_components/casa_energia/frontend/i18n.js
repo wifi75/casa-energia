@@ -210,6 +210,13 @@ export const CATALOG = {
   // titolo del grafico
   "Titolo del grafico": ["Chart title", "Titre du graphique", "Titel des Diagramms", "Título del gráfico"],
   "Se cambi sensore, scrivi qui cosa mostra.": ["If you change the sensor, write here what it shows.", "Si vous changez de capteur, indiquez ici ce qu'il montre.", "Wenn du den Sensor wechselst, schreibe hier, was er zeigt.", "Si cambias de sensor, escribe aquí qué muestra."],
+  // due grafici
+  "Secondo grafico": ["Second chart", "Deuxième graphique", "Zweites Diagramm", "Segundo gráfico"],
+  "Secondo grafico, in un riquadro separato": ["Second chart, in its own box", "Deuxième graphique, dans un cadre séparé", "Zweites Diagramm in eigenem Feld", "Segundo gráfico, en un recuadro aparte"],
+  "Sensore del secondo grafico": ["Second chart sensor", "Capteur du deuxième graphique", "Sensor des zweiten Diagramms", "Sensor del segundo gráfico"],
+  "Se vuoto si usa la potenza di rete: mostra i prelievi.": ["If empty, grid power is used: it shows what you draw from the grid.", "Si vide, la puissance réseau est utilisée : elle montre les prélèvements.", "Wenn leer, wird die Netzleistung verwendet: Sie zeigt den Netzbezug.", "Si está vacío se usa la potencia de red: muestra lo que se toma de la red."],
+  "Titolo del secondo grafico": ["Second chart title", "Titre du deuxième graphique", "Titel des zweiten Diagramms", "Título del segundo gráfico"],
+  "Prelievi ultime 24 ore": ["Grid import, last 24 hours", "Prélèvements des dernières 24 h", "Netzbezug der letzten 24 Stunden", "Consumo de red, últimas 24 h"],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

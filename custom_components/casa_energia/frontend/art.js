@@ -476,7 +476,7 @@ function useValue(w, kw) {
   return kw && w >= 95 ? { n: dec(Number((w / 1000).toFixed(1))), u: "kW" } : { n: String(Math.round(w)), u: "W" };
 }
 
-function useSection(data, style, W, timeZone, draw) {
+function useSection(data, style, W, timeZone, draw, small) {
   const clock = (t) => fmt(nowMinutes(timeZone, new Date(t)));
   const kw = data.max >= 1000;
   const text = (w) => { const x = useValue(w, kw); return `${x.n} ${x.u}`; };
@@ -489,7 +489,7 @@ function useSection(data, style, W, timeZone, draw) {
   const peaks = usePeaks(data).map((p) => ({ ...p, hm: clock(p.at) }));
   const top = data.max || 1;
   const [x0, x1] = [36, W - 16];
-  const { y0, high, svgH, most } = { curva: { y0: 142, high: 115, svgH: 164, most: 4 }, barre: { y0: 136, high: 110, svgH: 158, most: 4 }, striscia: { y0: 112, high: 48, svgH: 134, most: 2.9 } }[style];
+  const { y0, high, svgH, most } = (small ? { curva: { y0: 104, high: 78, svgH: 126, most: 3 }, barre: { y0: 100, high: 74, svgH: 122, most: 3 }, striscia: { y0: 100, high: 36, svgH: 122, most: 2 } } : { curva: { y0: 142, high: 115, svgH: 164, most: 4 }, barre: { y0: 136, high: 110, svgH: 158, most: 4 }, striscia: { y0: 112, high: 48, svgH: 134, most: 2.9 } })[style];
   const X = (i) => x0 + (i / USE_SLOTS) * (x1 - x0);
   const Y = (w) => y0 - (w / top) * high;
   const yTop = Y(top);
@@ -527,7 +527,7 @@ function useSection(data, style, W, timeZone, draw) {
       taken.push([x1 - 4, Y(last) - 4, x1 + 4, Y(last) + 4]);
     }
     if (first) {
-      const [x, y, say] = [at(first), Y(first.w), tr("picco {w} alle {t}", { w: text(first.w), t: first.hm })];
+      const [x, y, say] = [at(first), Y(first.w), text(first.w)];
       o += `<path d="M${n(x)} ${n(y + 7)}V${y0}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="2 3"/><circle cx="${n(x)}" cy="${n(y)}" r="9" fill="#ff4d40" opacity=".3"/><circle cx="${n(x)}" cy="${n(y)}" r="4.5" fill="#fff" stroke="#ff4d40" stroke-width="2.5"/>`;
       const p = placeLabel(say, 13, taken, [[x, y - 14]], [14, x1]);
       if (p) o += label("c-big", p, say);
@@ -563,7 +563,7 @@ function useSection(data, style, W, timeZone, draw) {
       const spot = placeLabel(p.hm, i ? 11 : 13, taken, [0, 6, -6, 12, -12, 18, -18].map((dx) => [at(p) + dx, yTop - 6]), [x0, x1]);
       if (spot) o += label(i ? "c-t c-pk" : "c-big", spot, p.hm);
     });
-    if (first) right = tr("picco {w} alle {t}", { w: strong(text(first.w)), t: strong(first.hm) });
+    if (first) right = strong(text(first.w));
     legend = `<div class="c-lg">${[tr("basso"), tr("medio"), tr("picco, oltre il 70% del massimo")].map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`).join("")}</div>`;
   } else {
     const known = values.filter((v) => v !== null);
@@ -591,7 +591,7 @@ function useSection(data, style, W, timeZone, draw) {
     return `${tr("dalle {t}", { t: clock(data.from + i * quarter * USE_STEP) })} ${list.length ? text(list.reduce((a, s) => a + s.mean, 0) / list.length) : tr("nessun dato")}`;
   });
   const said = `${tr("Media {w}, energia stimata {e}", { w: text(data.avg), e: `${kwh} kWh` })}${partial ? `, ${tr("dati parziali: {span} su 24", { span })}` : ""}. ${tr("Media ogni 6 ore")}: ${parts.join(", ")}.`;
-  const html = `<section class="cs${draw ? " c-draw" : ""}" data-chart-style="${style}"><header><h3>${BASE_ART.icon("bolt")}${tr("Consumi ultime 24 ore")}</h3>${right ? `<span>${right}</span>` : ""}</header>${above}<div class="c-w"><div class="c-g" tabindex="0" role="img" aria-label="${esc(aria)}"><svg viewBox="0 0 ${W} ${svgH}" aria-hidden="true">${o}</svg></div><div class="c-tip" aria-hidden="true" hidden></div></div>${legend}${partial ? `<div class="c-par">${tr("dati parziali: {span} su 24", { span })}</div>` : ""}<p class="sr">${esc(said)}</p><span class="sr c-say" role="status"></span></section>`;
+  const html = `<section class="cs${draw ? " c-draw" : ""}" data-chart-style="${style}"><header><h3>${BASE_ART.icon("bolt")}${tr("Consumi ultime 24 ore")}</h3>${right ? `<span>${right}</span>` : ""}</header>${small ? "" : above}<div class="c-w"><div class="c-g" tabindex="0" role="img" aria-label="${esc(aria)}"><svg viewBox="0 0 ${W} ${svgH}" aria-hidden="true">${o}</svg></div><div class="c-tip" aria-hidden="true" hidden></div></div>${small ? "" : legend}${partial ? `<div class="c-par">${tr("dati parziali: {span} su 24", { span })}</div>` : ""}<p class="sr">${esc(said)}</p><span class="sr c-say" role="status"></span></section>`;
   return { html, view: { x0, x1, W, bins: bins.map((s) => (s ? { w: s.max, y: Y(s.max), hm: clock(s.at) } : null)), start: first ? (style === "barre" ? Math.floor(first.i / 3) : first.i) : bins.length - 1 } };
 }
 

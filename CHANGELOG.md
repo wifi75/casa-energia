@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 - 2026-12-28
+
+- Sul grafico ci si muove col dito o col mouse: si leggono valore e ora di ogni punto.
+- Il picco mostra solo il valore.
+- Secondo grafico facoltativo, in un riquadro separato (senza sensore mostra i prelievi dalla rete).
+
 ## 0.1.10 - 2026-12-28
 
 - Dopo un aggiornamento non serve più svuotare la cache del browser: ogni versione ha il suo indirizzo.

@@ -90,6 +90,17 @@ TESTI = [
      'dec(Number(v.toFixed(2)))'),
 ]
 
+# Modifiche al grafico: il picco mostra solo il valore; con due grafici ciascuno è più basso.
+GRAFICO = [
+    ('function useSection(data, style, W, timeZone, draw) {', 'function useSection(data, style, W, timeZone, draw, small) {'),
+    ('const { y0, high, svgH, most } = { curva: { y0: 142, high: 115, svgH: 164, most: 4 }, barre: { y0: 136, high: 110, svgH: 158, most: 4 }, striscia: { y0: 112, high: 48, svgH: 134, most: 2.9 } }[style];',
+     'const { y0, high, svgH, most } = (small ? { curva: { y0: 104, high: 78, svgH: 126, most: 3 }, barre: { y0: 100, high: 74, svgH: 122, most: 3 }, striscia: { y0: 100, high: 36, svgH: 122, most: 2 } } : { curva: { y0: 142, high: 115, svgH: 164, most: 4 }, barre: { y0: 136, high: 110, svgH: 158, most: 4 }, striscia: { y0: 112, high: 48, svgH: 134, most: 2.9 } })[style];'),
+    ('const [x, y, say] = [at(first), Y(first.w), tr("picco {w} alle {t}", { w: text(first.w), t: first.hm })];', 'const [x, y, say] = [at(first), Y(first.w), text(first.w)];'),
+    ('if (first) right = tr("picco {w} alle {t}", { w: strong(text(first.w)), t: strong(first.hm) });', 'if (first) right = strong(text(first.w));'),
+    ('${above}<div class="c-w">', '${small ? "" : above}<div class="c-w">'),
+    ('</div>${legend}${partial', '</div>${small ? "" : legend}${partial'),
+]
+
 parts = [
     ("// GENERATO da tools/estrai_grafica.py: non modificare a mano.\n"
      "// Disegno e grafico dalla card Base di Kronoterm (licenza MIT, vedi LICENSE).\n"
@@ -101,7 +112,7 @@ parts = [
     "export { BASE_ART, BASE_STYLE, SCENE_STYLE, useData, useSection, esc, nowMinutes };\n",
 ]
 output = "\n".join(parts)
-for old, new in TESTI:
+for old, new in TESTI + GRAFICO:
     assert old in output, old
     output = output.replace(old, new)
 out.write_text(output, encoding="utf-8")

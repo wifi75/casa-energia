@@ -14,7 +14,7 @@ const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.ma
 /* Che unità serve a ogni campo: la potenza di adesso (W) non è l'energia accumulata (kWh). */
 const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"], current: ["a", "ma"] };
 export function fieldKind(path) {
-  if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity)$/.test(path)) return "power";
+  if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity2?)$/.test(path)) return "power";
   if (/(^|\.)soc$/.test(path)) return "percent";
   if (/\.voltage$/.test(path)) return "voltage";
   if (/\.current$/.test(path)) return "current";
@@ -75,7 +75,7 @@ export function normalizeConfig(raw) {
     car: c.car !== false,
     panels: c.panels !== false,
     ui: { bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
-    chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title) },
+    chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
     battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2),

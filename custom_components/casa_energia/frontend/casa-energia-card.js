@@ -9,6 +9,11 @@ const CSS = `
 .ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sec{border-top:1px solid var(--hair)}
+/* due grafici: ognuno nel suo riquadro, con il suo colore, ben staccati */
+.two{border-top:1px solid var(--hair);padding:11px;display:grid;gap:14px}
+.two .gr{border-radius:14px;border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-top:3px solid var(--k);background:#18212b;--bg:#18212b;overflow:hidden}
+.two .cs{border-top:0;padding:10px 0 8px}.two .cs header{padding:0 12px 6px}.two .cs h3{color:var(--k);font-weight:700}.two .cs h3 .i{color:var(--k)}
+.two .cs strong{font-size:14px}.two .c-g svg{display:block}
 .blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
@@ -80,6 +85,7 @@ class CasaEnergiaCard extends HTMLElement {
     this._draft = null;
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) this.shadowRoot.addEventListener(type, (e) => this._drag(e));
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerout", "keydown"]) this.shadowRoot.addEventListener(type, (e) => this._cursor(e));
   }
 
   static getStubConfig() { return {}; }
@@ -298,14 +304,27 @@ class CasaEnergiaCard extends HTMLElement {
     return { pv, over, below, banks, loads, bar, clk: hm(now), title: `<div${go("aspetto", "", "title")}><h2>${esc(c.title || h.title)}</h2>${h.sub ? `<p>${esc(h.sub)}</p>` : ""}</div>` };
   }
 
+  /* Uno o due grafici: il secondo, se attivato senza sensore, mostra i prelievi dalla rete. */
   _chart(c) {
-    const id = c.chart.entity || c.home.power;
+    if (!c.chart.show || !this._hass.callWS) return "";
+    const second = c.chart.entity2 || c.grid.power;
+    const list = [{ id: c.chart.entity || c.home.power, title: c.chart.title, field: "chart.title", color: "#ffd166" }];
+    if (c.chart.second && second) list.push({ id: second, field: "chart.title2", color: "#a5b4fc", title: c.chart.title2 || (second === c.grid.power ? tr("Prelievi ultime 24 ore") : "") });
+    const shown = list.filter((x) => this._hass.states[x.id]);
+    const two = shown.length > 1;
+    const html = shown.map((x, n) => this._one(c, x, n, two)).join("");
+    return two ? `<div class="two">${html}</div>` : html;
+  }
+
+  _one(c, { id, title, field, color }, n, small) {
     const st = this._hass.states[id];
-    if (!c.chart.show || !st || !this._hass.callWS) return "";
-    const unit = String(st.attributes.unit_of_measurement || "W").toLowerCase() === "kw" ? 1000 : 1;
+    /* il grafico disegna solo valori positivi: un sensore segnato al contrario va girato */
+    const flip = (id === c.grid.power && c.grid.invert) || (id === c.battery.power && c.battery.invert) ? -1 : 1;
+    const unit = (String(st.attributes.unit_of_measurement || "W").toLowerCase() === "kw" ? 1000 : 1) * flip;
     const now = Date.now();
-    if (!this._use || this._use.id !== id) this._use = { id, next: 0, data: null };
-    const use = this._use;
+    this._use = this._use || {};
+    if (!this._use[n] || this._use[n].id !== id || this._use[n].unit !== unit) this._use[n] = { id, unit, next: 0, data: null };
+    const use = this._use[n];
     if (now >= use.next && !use.busy) {
       use.busy = true;
       use.next = now + 300000;
@@ -316,9 +335,66 @@ class CasaEnergiaCard extends HTMLElement {
     }
     if (!use.data) return "";
     const zone = this._hass.config && this._hass.config.time_zone;
-    let { html } = useSection(use.data, c.chart.style, Math.max(260, Math.min(600, this.offsetWidth || 420)), zone, false);
-    if (c.chart.title) html = html.replace(`${tr("Consumi ultime 24 ore")}</h3>`, () => `${esc(c.chart.title)}</h3>`);
-    return `<div data-go="aspetto" data-id="" data-field="chart.title">${html}</div>`;
+    const width = Math.max(260, Math.min(600, this.offsetWidth || 420)) - (small ? 22 : 0);
+    let { html, view } = useSection(use.data, c.chart.style, width, zone, false, small);
+    const name = title || (n ? esc(st.attributes.friendly_name || id) : "");
+    if (name) html = html.replace(`${tr("Consumi ultime 24 ore")}</h3>`, () => `${title ? esc(title) : name}</h3>`);
+    /* ogni grafico ha i suoi gradienti */
+    if (n) html = html.replace(/(id="|url\(#)cs([lfmc])/g, `$1cs${n}$2`);
+    this._views = this._views || {};
+    this._views[n] = view;
+    return `<div class="gr" data-n="${n}" data-go="aspetto" data-id="" data-field="${field}" style="--k:${color}">${html}</div>`;
+  }
+
+  /* Dito o mouse sul grafico: la linea segue e mostra valore e ora di quel punto. */
+  _scrub(box, i) {
+    const view = this._views && this._views[box.dataset.n];
+    const line = box.querySelector(".c-x"), tip = box.querySelector(".c-tip");
+    if (!view || !line) return;
+    const n = Math.max(0, Math.min(view.bins.length - 1, i)), bin = view.bins[n];
+    const x = view.x0 + ((n + 0.5) / view.bins.length) * (view.x1 - view.x0);
+    box._i = n;
+    clearTimeout(box._hide);
+    box.querySelector(".cs").classList.add("c-on");
+    line.style.display = "";
+    line.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
+    const dot = line.querySelector("circle");
+    dot.style.display = bin ? "" : "none";
+    if (bin) dot.setAttribute("cy", bin.y.toFixed(1));
+    const p = bin && fmtPower(bin.w);
+    tip.textContent = bin ? `${p.n} ${p.u} · ${bin.hm}` : tr("nessun dato");
+    tip.hidden = false;
+    tip.style.left = `${Math.max(14, Math.min(86, (x / view.W) * 100))}%`;
+    box.querySelector(".c-say").textContent = tip.textContent;
+  }
+
+  _unscrub(box) {
+    clearTimeout(box._hide);
+    const line = box.querySelector(".c-x");
+    if (!line) return;
+    line.style.display = "none";
+    box.querySelector(".c-tip").hidden = true;
+    box.querySelector(".cs").classList.remove("c-on");
+  }
+
+  _cursor(e) {
+    const graph = e.composedPath().find((n) => n instanceof Element && n.matches(".c-g"));
+    if (!graph) return;
+    const box = graph.closest(".gr"), view = this._views && this._views[box.dataset.n];
+    if (!view) return;
+    if (e.type === "keydown") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        this._scrub(box, (box._i === undefined ? view.start : box._i) + (e.key === "ArrowLeft" ? -1 : 1));
+      } else if (e.key === "Escape") this._unscrub(box);
+      return;
+    }
+    /* uscito il mouse sparisce subito; sollevato il dito resta leggibile qualche secondo */
+    if (e.type === "pointerout") { if (e.pointerType === "mouse" && !graph.contains(e.relatedTarget)) this._unscrub(box); return; }
+    if (e.type === "pointerup" || e.type === "pointercancel") { if (e.pointerType !== "mouse") box._hide = setTimeout(() => this._unscrub(box), 3000); return; }
+    const svg = graph.querySelector("svg").getBoundingClientRect();
+    const at = ((e.clientX - svg.left) / svg.width) * view.W;
+    this._scrub(box, Math.floor(((at - view.x0) / (view.x1 - view.x0)) * view.bins.length));
   }
 
   /* ---------- tocchi ---------- */
@@ -375,6 +451,7 @@ class CasaEnergiaCard extends HTMLElement {
     const key = hit("[data-key]");
     if (key) {
       const k = key.dataset.key;
+      if (k === "chart2") return this._choose({ chart: { second: !this._c.chart.second } });
       return this._choose(k === "chart" ? { chart: { show: !this._c.chart.show } } : { [k]: !this._c[k] });
     }
     if (hit(".pop, .ask")) return undefined;
@@ -425,7 +502,7 @@ class CasaEnergiaCard extends HTMLElement {
     const sw = (key, label, on) => `<div class="pvt"><span>${label}</span><button type="button" class="tg" role="switch" aria-label="${label}" aria-checked="${on}" data-key="${key}"></button></div>`;
     const admin = this._hass.user && this._hass.user.is_admin;
     pop.style.maxHeight = "none";
-    pop.innerHTML = `<div class="ph"><strong>${tr("Aspetto della scheda")}</strong><button type="button" class="x" data-act="close" aria-label="${tr("Chiudi")}">${icon("close")}</button></div><div class="grp"><h5>${tr("Stile del disegno")}</h5><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${tr(l)}</em></button>`).join("")}</div></div><div class="grp">${sw("chart", tr("Grafico 24 ore"), c.chart.show)}${c.chart.show ? `<div class="looks charts">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${tr(l)}</em></button>`).join("")}</div>` : ""}</div><div class="grp">${sw("car", tr("Auto nel disegno"), c.car)}${sw("panels", tr("Pannelli solari sul tetto"), c.panels)}</div><p>${admin ? tr("Salva vale per tutti gli utenti.") : tr("Salva vale solo su questo dispositivo.")}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">${tr("Salva")}</button>${admin ? `<button type="button" data-act="manage">⚙ ${tr("Gestisci sensori")}</button>` : ""}</div>`;
+    pop.innerHTML = `<div class="ph"><strong>${tr("Aspetto della scheda")}</strong><button type="button" class="x" data-act="close" aria-label="${tr("Chiudi")}">${icon("close")}</button></div><div class="grp"><h5>${tr("Stile del disegno")}</h5><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${tr(l)}</em></button>`).join("")}</div></div><div class="grp">${sw("chart", tr("Grafico 24 ore"), c.chart.show)}${c.chart.show ? sw("chart2", tr("Secondo grafico"), c.chart.second) : ""}${c.chart.show ? `<div class="looks charts">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${tr(l)}</em></button>`).join("")}</div>` : ""}</div><div class="grp">${sw("car", tr("Auto nel disegno"), c.car)}${sw("panels", tr("Pannelli solari sul tetto"), c.panels)}</div><p>${admin ? tr("Salva vale per tutti gli utenti.") : tr("Salva vale solo su questo dispositivo.")}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">${tr("Salva")}</button>${admin ? `<button type="button" data-act="manage">⚙ ${tr("Gestisci sensori")}</button>` : ""}</div>`;
   }
 
   /* La scelta si vede subito; "Salva" la rende definitiva. */
