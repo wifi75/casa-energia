@@ -6,7 +6,7 @@
 import "../custom_components/casa_energia/frontend/casa-energia-panel.js";
 import { normalizeConfig } from "../custom_components/casa_energia/frontend/model.js";
 const q = new URLSearchParams(location.search), night = q.get("caso") === "notte", lang = q.get("lang") || "it", it = lang === "it";
-const N = it ? { a: "Impianto A", b: "Impianto B", pdc: "PDC", prese: "Prese", lav: "Lavatrice", asc: "Asciugatrice", auto: "Auto" } : { a: "Array A", b: "Array B", pdc: "Heat pump", prese: "Sockets", lav: "Washer", asc: "Dryer", auto: "Car" };
+const N = it ? { a: "Impianto A", b: "Impianto B", pdc: "PDC", prese: "Prese", lav: "Lavatrice", asc: "Asciugatrice", auto: "Auto", c1: "Clima sala", c2: "Clima camera" } : { a: "Array A", b: "Array B", pdc: "Heat pump", prese: "Sockets", lav: "Washer", asc: "Dryer", auto: "Car", c1: "Lounge AC", c2: "Bedroom AC" };
 const s = (state, unit = "W", friendly_name) => ({ state: String(state), attributes: { unit_of_measurement: unit, friendly_name } });
 const states = {};
 const add = (id, v, unit, name) => { states[id] = { entity_id: id, ...s(v, unit, name) }; };
@@ -16,16 +16,17 @@ add("sensor.bat", night ? 1480 : -2150, "W", "Potenza batterie"); add("sensor.ba
 add("sensor.b1", night ? 60 : 74, "%", "Banco 1"); add("sensor.b2", night ? 56 : 71, "%", "Banco 2");
 add("sensor.casa", night ? 1540 : 2850, "W", "Consumo casa"); add("sensor.pdc", 1240, "W", "Pompa di calore");
 add("sensor.prese", 610, "W", "Prese"); add("sensor.lav", night ? 0 : 480, "W", "Lavatrice"); add("sensor.asc", 1, "W", "Asciugatrice");
-add("sensor.auto", 0, "W", "Auto potenza"); add("sensor.fv_oggi", night ? 21.4 : 18.6, "kWh", "Produzione di oggi"); add("sensor.prelievo_kwh", 1234, "kWh", "Energia prelevata"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
+add("sensor.auto", night ? 0 : 3600, "W", "Auto potenza"); add("sensor.clima1", night ? 0 : 450, "W", "Clima sala"); add("sensor.clima2", 0, "W", "Clima camera"); add("sensor.acqua", 48, "°C", "Acqua calda"); add("binary_sensor.acqua", night ? "off" : "on", "", "Scalda l'acqua"); add("sensor.fv_oggi", night ? 21.4 : 18.6, "kWh", "Produzione di oggi"); add("sensor.prelievo_kwh", 1234, "kWh", "Energia prelevata"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
 let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   look: q.get("look") || "casa", chart: { show: true },
   solar: [{ name: N.a, entity: "sensor.fv_a" }, { name: N.b, entity: "sensor.fv_b" }],
   batteries: [{ soc: "sensor.b1" }, { soc: "sensor.b2" }],
   battery: { power: "sensor.bat", voltage: "sensor.bat_v", capacity_kwh: 30.72 },
   grid: { power: "sensor.rete", voltage: "sensor.rete_v" }, home: { power: "sensor.casa" },
-  loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
+  loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"], [N.c1, "clima", "sensor.clima1"], [N.c2, "clima", "sensor.clima2"]].map(([name, kind, power, sw], i) => ({ id: kind === "clima" ? `clima${i}` : kind, name, kind, power, switch: sw })),
   sky: night ? "night" : "day",
   solar_today: "sensor.fv_oggi",
+  pdc: { indoor: true, dhw: "binary_sensor.acqua", temp: "sensor.acqua" },
   card1: { charts: [{ id: "a", name: it ? "Consumi" : "Consumption", entity: "sensor.casa", color: "#ffd166" }, { id: "b", name: it ? "Prelievi, 7 giorni" : "Grid import, 7 days", entity: "sensor.prelievo_kwh", period: "7d", color: "#a5b4fc" }, { id: "c", name: it ? "Pompa di calore, 30 giorni" : "Heat pump, 30 days", entity: "sensor.pdc", period: "30d", color: "#ff8a3c" }] },
 });
 const listeners = [];

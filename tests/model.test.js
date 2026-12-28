@@ -169,3 +169,14 @@ test("riquadri trasparenti di partenza, luna piena a metà notte", () => {
   assert.match(moonPath(0), / 0 0 1 0-11\.5z$/); // falce
   assert.match(moonPath(1), /A11\.5 11\.5 0 0 0 0-11\.5z$/); // piena
 });
+
+test("bollitore, colonnina e colore dell'auto", () => {
+  const base = normalizeConfig({});
+  assert.deepEqual([base.pdc.indoor, base.charger, base.clima, base.car_color], [false, true, true, "#d92f40"]);
+  assert.equal(normalizeConfig({ car_color: "red" }).car_color, "#d92f40");
+  assert.equal(computeModel(base, {}, 0).tank, null);
+  const cfg = normalizeConfig({ pdc: { indoor: true, dhw: "binary_sensor.acs", temp: "sensor.t" } });
+  const m = computeModel(cfg, { "binary_sensor.acs": { state: "on", attributes: {} }, "sensor.t": { state: "48", attributes: {} } }, 0);
+  assert.deepEqual([m.tank.on, m.tank.temp], [true, 48]);
+  assert.equal(computeModel(cfg, {}, 0).tank.on, false);
+});

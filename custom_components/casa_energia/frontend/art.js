@@ -248,7 +248,7 @@ const BASE_ART = (() => {
 
   /* ---------- "fedele": casa in assonometria ---------- */
 
-  const fedele = () => {
+  const fedele = (opt = {}) => {
     const c = 0.888, sn = 0.46, HH = 76, RI = 50;
     const P = (x, y, z = 0) => [184 + (x - y) * c, 262 + (x + y) * sn - z];
     const seg = (a, b) => `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`;
@@ -256,6 +256,7 @@ const BASE_ART = (() => {
     const range = (a, b, st) => { const o = []; for (let v = a; v < b; v += st) o.push(v); return o; };
     let s = sky(420, 500, 300, 152, 188, 130, 26, 256, [[34, 250, 0.62, 110, 1], [396, 268, 0.6, 80, 1]], (x, y) => y < 155 || (x > 130 && x < 260)) + hills(420, 300);
     s += lg("gA", [[0, "var(--g0)", 1], [0.55, "var(--g1)", 1], [1, "var(--bg)", 1]]) + '<rect y="300" width="420" height="200" fill="url(#gA)"/>';
+    s += '<g transform="translate(207 322) scale(1.14) translate(-207 -322)">';
     s += lg("wL", [[0, "var(--w0)", 1], [1, "var(--w1)", 1]]) + lg("wR", [[0, "var(--w2)", 1], [1, "var(--w3)", 1]]) + lg("rR", [[0, "var(--r2)", 1], [1, "var(--r3)", 1]]) + lg("rL", [[0, "#2c343d", 1], [1, "#1f262d", 1]]);
     s += lg("in", [[0, "#ffcf8f", 1], [1, "#c97a3a", 1]]) + lg("wood", [[0, "#9a6a45", 1], [1, "#6d4730", 1]]) + lg("plat", [[0, "var(--p0)", 1], [1, "var(--p1)", 1]]);
     /* piattaforma */
@@ -278,7 +279,7 @@ const BASE_ART = (() => {
         + `<path d="M${n(x + w * 0.08)} ${y + h}l${n(w * 0.38)}-${h}h${n(w * 0.16)}l-${n(w * 0.38)} ${h}z" fill="#fff" opacity=".28"/>`;
     };
     const L = P(0, 150, HH), R = P(120, 150, HH);
-    s += G(`matrix(${c} ${sn} 0 1 ${n(L[0])} ${n(L[1])})`, `${win(12, 20, 52, 56, 2)}<rect x="76" y="0" width="44" height="76" fill="url(#wood)"/>${times(7, (i) => `<path d="M${n(76 + (i + 1) * 5.5)} 0v76" stroke="#4d3323" stroke-width=".7" opacity=".7"/>`)}<rect x="85" y="24" width="24" height="52" fill="#2a323a"/><rect x="87" y="26" width="20" height="50" fill="#38434d"/><path d="M104 46v12" stroke="#cfd6dd" stroke-width="1.5"/>${win(48, -26, 24, 18, 1)}<path d="M0 74.5h120" stroke="#000" stroke-opacity=".35" stroke-width="3"/>`);
+    s += G(`matrix(${c} ${sn} 0 1 ${n(L[0])} ${n(L[1])})`, `${opt.noWindow ? "" : win(12, 20, 52, 56, 2)}${opt.noDoor ? "" : `<rect x="76" y="0" width="44" height="76" fill="url(#wood)"/>${times(7, (i) => `<path d="M${n(76 + (i + 1) * 5.5)} 0v76" stroke="#4d3323" stroke-width=".7" opacity=".7"/>`)}<rect x="85" y="24" width="24" height="52" fill="#2a323a"/><rect x="87" y="26" width="20" height="50" fill="#38434d"/><path d="M104 46v12" stroke="#cfd6dd" stroke-width="1.5"/>`}${win(48, -26, 24, 18, 1)}<path d="M0 74.5h120" stroke="#000" stroke-opacity=".35" stroke-width="3"/>`);
     /* lato destro: finestre e vano tecnico vetrato con il bollitore */
     s += G(`matrix(${c} -${sn} 0 1 ${n(R[0])} ${n(R[1])})`, `${win(12, 20, 34, 28, 1)}<rect x="58" y="12" width="34" height="62" fill="#1b2228"/><rect x="60" y="14" width="30" height="58" fill="#33414d"/>${part("dhw", tank(64, 20, 22, 47))}<path d="M60 72l12-58h7l-12 58z" fill="#fff" opacity=".13"/>${win(106, 20, 32, 28, 1)}<path d="M0 74.5h150" stroke="#000" stroke-opacity=".35" stroke-width="3"/><rect width="150" height="10" fill="#000" opacity=".28"/>`);
     /* tetto */
@@ -288,10 +289,13 @@ const BASE_ART = (() => {
     s += poly("url(#rL)", T(60, f), T(60, bk), T(-9, bk), T(-9, f)) + poly("url(#rR)", T(60, f), T(60, bk), T(129, bk), T(129, f));
     const ribs = (k) => range(4, 158, 14).map((y) => seg(T(60, y - k), T(129, y - k))).join("");
     s += `<path d="${ribs(0)}" stroke="#1c232a" stroke-width="1.1" opacity=".75"/><path d="${ribs(1.5)}" stroke="#aebac6" stroke-width=".6" opacity=".4"/>`;
-    s += `<polygon points="${pts(T(78, 104, 1), T(78, 68, 1), T(108, 68, 1), T(108, 104, 1))}" fill="url(#skyw)" stroke="#1a2027" stroke-width="2.5"/><polygon points="${pts(T(78, 94, 1), T(78, 86, 1), T(108, 78, 1), T(108, 86, 1))}" fill="#fff" opacity=".25"/>`;
+    if (!opt.fullRoof) s += `<polygon points="${pts(T(78, 104, 1), T(78, 68, 1), T(108, 68, 1), T(108, 104, 1))}" fill="url(#skyw)" stroke="#1a2027" stroke-width="2.5"/><polygon points="${pts(T(78, 94, 1), T(78, 86, 1), T(108, 78, 1), T(108, 86, 1))}" fill="#fff" opacity=".25"/>`;
     /* pannelli ai lati del lucernario: due file sulla falda, u lungo il colmo e v verso la gronda */
     const o = T(60, f, 2.2), low = T(60, f, 0.4);
-    const mods = [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u, 5, 20, 28.5], [u, 34.5, 20, 28.5]]);
+    const mods = opt.fullRoof
+      ? Array.from({ length: 8 }, (_, i) => [[2 + i * 20.4, 1.5, 19.2, 32], [2 + i * 20.4, 35, 19.2, 32]]).flat()
+      : [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u, 5, 20, 28.5], [u, 34.5, 20, 28.5]]);
+
     const plane = (p) => `matrix(${c} -${sn} ${c} ${n4(sn + RI / 60)} ${n(p[0])} ${n(p[1])})`;
     s += `<g class="pv">${PV_DEFS}${G(plane(low), `<path d="${mods.map(([u, v, w, h]) => `M${n(u - 0.5)} ${v}h${w + 1}v${h + 1.5}h-${w + 1}z`).join("")}" fill="#000" opacity=".5"/>`)}${panels("pvA", plane(o), mods, 3, 5, 0.9)}${glints([T(66, 152, 2), T(94, 53, 2), T(66, 12, 2), T(122, 112, 2)])}</g>`;
     s += poly("#48535e", T(-9, f), T(60, f), T(60, f, -7), T(-9, f, -7)) + poly("#59656f", T(60, f), T(129, f), T(129, f, -7), T(60, f, -7)) + poly("#252d35", T(129, f), T(129, bk), T(129, bk, -5), T(129, f, -7));
@@ -300,33 +304,30 @@ const BASE_ART = (() => {
     const run = (y) => `M${[T(63, y, 3), T(126, y, 3), T(126, 101, 3), P(121, 101, HH - 12), P(121, 101, 52)].map((p) => p.map(n).join(" ")).join("L")}`;
     s += `<g class="pv">${beams(152, 188, [T(70, 146, 2), T(82, 122, 2), T(70, 52, 2), T(88, 26, 2)], [[T(62, 156, 2), T(123, 156, 2), T(123, 114, 2), T(62, 114, 2)], [T(62, 62, 2), T(123, 62, 2), T(123, 4, 2), T(62, 4, 2)]])}${energy([run(132.5), run(42)])}${G(`matrix(${c} -${sn} 0 1 ${n(R[0])} ${n(R[1])})`, box(47.5, 24, 9.5, 15))}</g>`;
     s += '<g class="k-unit">';
-    /* tubi a terra */
-    s += pipe(seg(P(158, 62, 4), P(121, 62, 4)), "sup", "p-dhw p-heat p-ext", 5.5) + pipe(seg(P(121, 74, 4), P(158, 74, 4)), "ret", "p-dhw p-heat p-ext", 5.5);
-    /* unità esterna */
-    /* UNIT: grandezza dell'unità. Restano fermi il lato verso casa (x0), dove arrivano i tubi, e la mezzeria (yc);
-       il resto si dà in misure a grandezza 1: U per le lunghezze, Y per le posizioni lungo la larghezza. */
-    const UNIT = 0.7225, yc = 53, U = (v) => v * UNIT, Y = (v) => yc + U(v - yc);
-    const x0 = 158, x1 = x0 + U(DEPTH_ISO), y0 = Y(26), y1 = Y(80), uh = U(62), k = U(0.54);
-    s += `<polygon points="${pts(P(x0 - U(3), y1 + U(5)), P(x1 + U(5), y1 + U(5)), P(x1 + U(12), y0), P(x0, y0))}" fill="#000" opacity=".55" filter="url(#b4)"/>`;
-    s += G(`translate(${P(x0 + U(6), Y(65), uh).map(n).join(" ")}) scale(${n4(U(0.75))})`, vapor(86, 0.9));
+    /* unità esterna, girata di 90°: la griglia guarda davanti; sta al bordo destro del pavimento */
+    const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);
+    const wide = U(54), deep = U(DEPTH_ISO);
+    const x0 = 172, x1 = x0 + wide, y0 = -18, y1 = y0 + deep, mid = x0 + wide / 2;
+    s += `<polygon points="${pts(P(x0 - U(5), y1 + U(5)), P(x1 + U(5), y1 + U(5)), P(x1 + U(10), y0), P(x0, y0))}" fill="#000" opacity=".55" filter="url(#b4)"/>`;
+    s += G(`translate(${P(mid, y0 + deep / 2, uh).map(n).join(" ")}) scale(${n4(U(0.75))})`, vapor(86, 0.9));
     const top = pts(P(x0, y0, uh), P(x1, y0, uh), P(x1, y1, uh), P(x0, y1, uh));
     s += `<polygon points="${top}" fill="url(#uT)"/><polygon points="${top}" fill="#fff" opacity=".2"/><polygon class="s-ice" points="${top}" fill="#eef9ff" opacity=".55"/>`;
-    const l = P(x0, y1, uh), r = P(x1, y1, uh), w = (x1 - x0) / k;
-    s += G(`matrix(${n4(c * k)} ${n4(sn * k)} 0 ${n4(k)} ${n(l[0])} ${n(l[1])})`, side([0, 0], [w, 0], [w, 115], [0, 115]));
-    s += G(`matrix(${n4(c * k)} -${n4(sn * k)} 0 ${n4(k)} ${n(r[0])} ${n(r[1])})`, front(22));
+    const l = P(x0, y1, uh), r = P(x1, y1, uh), w = deep / k;
+    s += G(`matrix(${n4(c * k)} ${n4(sn * k)} 0 ${n4(k)} ${n(l[0])} ${n(l[1])})`, front(22));
+    s += G(`matrix(${n4(c * k)} -${n4(sn * k)} 0 ${n4(k)} ${n(r[0])} ${n(r[1])})`, side([0, 0], [w, 0], [w, 115], [0, 115]));
     s += `<polyline points="${pts(l, r, P(x1, y0, uh))}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".8"/>`;
-    const air = [[70, 42], [58, 30], [46, 44], [35, 27]].map(([y, h]) => {
-      const q = [[0, h], [16, h + 3], [30, h - 6], [46, h - 10]].map(([dx, z]) => P(x1 + U(dx), Y(y), U(z))).map((v) => v.map(n).join(" "));
+    const air = [[7, 42], [17, 30], [27, 44], [33, 26]].map(([x, h]) => {
+      const q = [[0, h], [9, h + 2], [18, h - 6], [28, h - 9]].map(([dy, z]) => P(x0 + x, y1 + dy, U(z))).map((v) => v.map(n).join(" "));
       return `M${q[0]}C${q.slice(1).join(" ")}`;
     });
-    const from = P(x1, yc, U(36)), to = P(x1 + U(46), yc, U(36)), foot = P(x1, yc, 0);
-    s += stream(air, from[0] - U(20), from[1] - U(10), to[0] + U(14), to[1] + U(7)) + drip([-20, -4, 14].map((v) => foot[0] + U(v)), foot[1] - U(2));
+    const from = P(mid, y1, U(36)), to = P(mid, y1 + 30, U(30)), foot = P(mid, y1, 0);
+    s += stream(air, from[0], from[1], to[0], to[1]) + drip([-12, 0, 12].map((v) => foot[0] + v), foot[1] - U(2));
     s += "</g>";
     /* linee di richiamo verso i numeri */
     const lead = (name, x, y, d, col) => `<g class="lead l-${name}"><path d="M${n(x)} ${n(y)}${d}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1"/><circle cx="${n(x)}" cy="${n(y)}" r="6" fill="${col}" opacity=".25"/><circle cx="${n(x)}" cy="${n(y)}" r="2.6" fill="${col}"/></g>`;
-    const t = P(120, 75, 40), v = P(26, 150, 2), u = P(x1, Y(50), U(4));
+    const t = P(120, 75, 40), v = P(26, 150, 2), u = P(x1, y1, U(4));
     s += lead("dhw", t[0] + 12, t[1], "V249H404", "#5aa9ff") + lead("floor", v[0], v[1], "V412", "#ff8a3c") + lead("hz", u[0], u[1], "V412", "#4ade80");
-    return `${s}<rect y="470" width="420" height="30" fill="url(#vig)"/>`;
+    return `${s}<!--fine--></g><rect y="470" width="420" height="30" fill="url(#vig)"/>`;
   };
 
   /* ---------- "schema": schema dell'impianto ---------- */
@@ -363,10 +364,11 @@ const BASE_ART = (() => {
 
   const SCENES = { mista: [mista, 452, "0 124 420 315"], fedele: [fedele, 500, "0 126 420 315"], schema: [schema, 560, "-50 142 520 390"] };
   const cache = {};
-  const scene = (look, prefix, mini) => {
+  const scene = (look, prefix, mini, opt = {}) => {
+    const key = look + JSON.stringify(opt);
     const [draw, height, crop] = SCENES[look];
-    if (!cache[look]) { seed = 7; cache[look] = `<defs>${DEFS}</defs>${draw()}`; }
-    const body = cache[look].replace(/ id="/g, ` id="${prefix}-`).replace(/url\(#/g, `url(#${prefix}-`);
+    if (!cache[key]) { seed = 7; cache[key] = `<defs>${DEFS}</defs>${draw(opt)}`; }
+    const body = cache[key].replace(/ id="/g, ` id="${prefix}-`).replace(/url\(#/g, `url(#${prefix}-`);
     return `<svg viewBox="${mini ? crop : `0 0 420 ${height}`}"${mini ? ' preserveAspectRatio="xMidYMid slice"' : ""} aria-hidden="true">${body}</svg>`;
   };
   return { icon, scene };

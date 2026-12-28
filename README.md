@@ -28,6 +28,7 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 - Optional alarm on the drawing: a siren that shows disarmed, armed (red) and intrusion (flashing red).
 - Three drawing styles, chosen from the small gear on the card.
+- In the 3D house, all optional and animated by your sensors: indoor hot water tank, up to two air conditioners, electric car (six colours) with its charging post.
 - A tile for **any sensor** (power, temperature, litres, doors…), grouped into sections with the titles you like.
 - Optional on/off switch on each tile, with confirmation.
 - Custom indicators in the status bar; card sections can be hidden and reordered; names, icons and colours are editable.

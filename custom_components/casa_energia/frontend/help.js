@@ -1,6 +1,11 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.23", [
+    "Casa 3D più grande, con il tetto pieno di pannelli, la pompa di calore girata e la batteria appoggiata al muro.",
+    "Nuovi, tutti facoltativi: bollitore in casa, due climatizzatori, colonnina di ricarica.",
+    "Auto più realistica, con il colore a scelta.",
+  ]],
   ["0.1.22", [
     "Riquadri sul disegno trasparenti: con il cursore in «Stile e grafico» scegli quanto far vedere lo sfondo.",
     "Di notte la luna sale e diventa piena.",

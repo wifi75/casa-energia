@@ -1,7 +1,7 @@
 /* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
 import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
-import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, CAR_COLORS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
 import { addCard, CARD_TYPE } from "./dashboard.js";
@@ -270,15 +270,17 @@ class CasaEnergiaPanel extends HTMLElement {
   }
 
   _page_carichi() {
-    return this._head(tr("Riquadri e carichi"), tr("Ogni voce è un riquadro nella card, con il nome e il sensore che vuoi. Ordinale con le frecce; spegni l'interruttore per nasconderne una."), "loads:generic", tr("Aggiungi riquadro")) + this._loadList();
+    return this._head(tr("Riquadri e carichi"), tr("Ogni voce è un riquadro nella card, con il nome e il sensore che vuoi. Ordinale con le frecce; spegni l'interruttore per nasconderne una."), "loads:generic", tr("Aggiungi riquadro")) + this._loadList()
+      + `<h4>${tr("Disegno")}</h4>${this._switch(tr("Climatizzatori sul muro (i primi due riquadri di tipo Climatizzatore)"), "clima")}`;
   }
   _page_auto() {
     return this._head(tr("Auto"), tr("Sensore e interruttore di ricarica a tua scelta. Senza un'auto configurata, nel disegno non compare."), "loads:car", tr("Aggiungi auto")) + this._loadList((l) => l.kind === "car")
-      + `<h4>${tr("Disegno")}</h4>${this._switch(tr("Mostra l'auto accanto alla casa"), "car")}`;
+      + `<h4>${tr("Disegno")}</h4>${this._switch(tr("Mostra l'auto accanto alla casa"), "car")}${this._switch(tr("Colonnina di ricarica con la potenza"), "charger")}<h4>${tr("Colore dell’auto")}</h4>${this._seg("car_color", CAR_COLORS)}`;
   }
   _page_pdc() {
     return this._head(tr("Pompa di calore"), tr("Con una pompa di calore configurata compaiono l'unità esterna e il pavimento che scalda."), this._draft.loads.some((l) => l.kind === "pdc") ? "" : "loads:pdc", tr("Aggiungi pompa di calore")) + this._loadList((l) => l.kind === "pdc")
-      + `<h4>${tr("Cosa sta facendo")}</h4><div class="box"><div class="form">${this._entity(tr("Sensore della funzione operativa"), "pdc.mode", ANY, tr("Se vale «dhw» la card mostra che sta scaldando l'acqua."))}</div></div>`;
+      + `<h4>${tr("Cosa sta facendo")}</h4><div class="box"><div class="form">${this._entity(tr("Sensore della funzione operativa"), "pdc.mode", ANY, tr("Se vale «dhw» la card mostra che sta scaldando l'acqua."))}</div></div>`
+      + `<h4>${tr("Unità interna nel disegno")}</h4><div style="margin-bottom:14px">${this._switch(tr("Bollitore dell’acqua calda al posto della porta"), "pdc.indoor")}</div><div class="box"><div class="form">${this._entity(tr("Sensore dell’acqua calda"), "pdc.dhw", ["binary_sensor", "input_boolean", "switch", "sensor"], tr("Acceso = sta scaldando l'acqua. Se vuoto si usa la funzione operativa."))}${this._entity(tr("Temperatura dell’acqua calda"), "pdc.temp", ["sensor"])}</div></div>`;
   }
   _page_sole() {
     return this._head(tr("Impianti solari"), tr("Uno per inverter: la card mostra ciascuno e la somma."), "solar", tr("Aggiungi impianto"))

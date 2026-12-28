@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23 - 2026-12-28
+
+- **Casa 3D** rifatta: disegno più grande nella stessa card, tetto pieno di pannelli, pompa di calore girata al bordo del pavimento, batteria appoggiata al muro (senza la vetrata).
+- Nuovi elementi, tutti facoltativi e animati: **bollitore** in casa (pagina **Pompa di calore**), fino a due **climatizzatori** (i riquadri di tipo Climatizzatore), **colonnina** di ricarica con la potenza.
+- Auto più realistica, con il colore a scelta (pagina **Auto**) e il cartellino «in carica».
+
 ## 0.1.22 - 2026-12-28
 
 - I riquadri sul disegno sono trasparenti; il cursore **Trasparenza dei riquadri sul disegno** (pagina **Stile e grafico**) va da sfondo pieno a sole scritte. Nell'anteprima il bordo compare passando col mouse.

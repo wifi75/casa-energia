@@ -19,6 +19,7 @@ export function moonPath(f) {
   return `M0-${r}A${r} ${r} 0 0 0 0 ${r}A${Math.round(Math.abs(k) * r * 100) / 100} ${r} 0 0 ${k < 0 ? 1 : 0} 0-${r}z`;
 }
 
+export const CAR_COLORS = [["#d92f40", "Rosso"], ["#e3e8ec", "Bianco"], ["#2b3139", "Nero"], ["#8a949e", "Grigio"], ["#2b6fc4", "Blu"], ["#2f8f63", "Verde"]];
 export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
 export const KINDS = [["generic", "Generico"], ["plug", "Prese"], ["pdc", "Pompa di calore"], ["car", "Auto"], ["wash", "Lavatrice"], ["dry", "Asciugatrice"], ["dish", "Lavastoviglie"], ["lamp", "Luci / giardino"], ["clima", "Climatizzatore"]];
 export const KIND_COLOR = { generic: "#94a3b8", plug: "#5aa9ff", pdc: "#ff8a3c", car: "#22d3ee", wash: "#f472b6", dry: "#a78bfa", dish: "#c084fc", lamp: "#a3e635", clima: "#2dd4bf" };
@@ -55,7 +56,7 @@ export const TEXT_GROUPS = {
   sole: ["Sole", "Impianti", "Altri", "FV", "oggi", "produce", "fermo"],
   batterie: ["Batterie", "Carica", "Scarica", "carica", "scarica", "a riposo", "piena alle {t}", "vuota alle {t}", "Piena alle", "Vuota alle", "tra {t}", "⚠ Batterie sbilanciate: scarto {n} punti"],
   rete: ["Immetto", "Prelevo", "immetto", "prelevo", "ferma", "consumo"],
-  carichi: ["in funzione", "accesa", "spenta", "non disponibile"],
+  carichi: ["in funzione", "accesa", "spenta", "non disponibile", "in carica"],
   pdc: ["riscaldamento", "acqua calda"],
 };
 const TEXT_KEYS = Object.values(TEXT_GROUPS).flat();
@@ -92,6 +93,9 @@ export function normalizeConfig(raw) {
     look: pick(c.look, LOOKS),
     sky: pick(c.sky, SKIES),
     car: c.car !== false,
+    car_color: pick(c.car_color, CAR_COLORS),
+    charger: c.charger !== false,
+    clima: c.clima !== false,
     security: { show: obj(c.security).show === true, entity: str(obj(c.security).entity), intrusion: str(obj(c.security).intrusion) },
     panels: c.panels !== false,
     ui: { box_alpha: percent(ui.box_alpha, 100), head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
@@ -107,7 +111,7 @@ export function normalizeConfig(raw) {
       soc_method: bat.soc_method === "voltage" ? "voltage" : "soc", current: str(bat.current), full_v: num(bat.full_v, 55), full_a: num(bat.full_a, 12), v_empty: num(bat.v_empty, 48), v_full: num(bat.v_full, 55) },
     grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage) },
     home: { name: str(home.name), power: str(home.power) },
-    pdc: { mode: str(pdc.mode) },
+    pdc: { mode: str(pdc.mode), indoor: pdc.indoor === true, dhw: str(pdc.dhw), temp: str(pdc.temp) },
     loads: list(c.loads, (x) => {
       const kind = pick(x.kind, KINDS);
       return { kind, group: str(x.group), icon: str(x.icon), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : KIND_COLOR[kind], power: str(x.power), switch: str(x.switch), threshold: num(x.threshold, 5), confirm: x.confirm !== false };
@@ -203,11 +207,18 @@ export function computeModel(config, states, now) {
   return {
     indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Spia {n}", { n: i + 1 }), on: lit(states[x.entity]) })),
     solar, solarTotal, solarToday, grid, banks, battery, loads, pdc, heat,
+    tank: tank(c.pdc, states, heat),
     guard: guard(c.security, states),
     home: c.home.power ? { w: watts(states, c.home.power) } : null,
     alarm: c.status.alarm ? flag(states[c.status.alarm]) : undefined,
     cloud: c.status.cloud ? flag(states[c.status.cloud]) : undefined,
   };
+}
+/* Bollitore in casa (facoltativo): scalda l'acqua se lo dice il suo sensore o la funzione della pompa di calore. */
+function tank(cfg, states, heat) {
+  if (!cfg.indoor) return null;
+  const s = states[cfg.dhw];
+  return { on: heat === "dhw" || lit(s) || (known(s) && s.state === "dhw"), temp: value(states, cfg.temp), entity: cfg.dhw || cfg.temp || cfg.mode };
 }
 /* Sirena sul disegno: null = non mostrata, -1 = stato ignoto, 0 = disinserito, 1 = inserito, 2 = intrusione.
    La centrale dà tutti gli stati; il sensore di intrusione, se c'è, vale sopra di essa. */

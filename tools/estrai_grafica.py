@@ -101,6 +101,50 @@ GRAFICO = [
     ('</div>${legend}${partial', '</div>${small ? "" : legend}${partial'),
 ]
 
+# Casa 3D: parti che la card sostituisce (vetrata, porta, lucernario), tetto pieno di pannelli, pompa di calore
+# girata di 90° al bordo del pavimento, e tutto ciò che poggia a terra un po' più grande.
+art = smaller(art, "const fedele = () => {", "const fedele = (opt = {}) => {")
+art = smaller(art, "const scene = (look, prefix, mini) => {", "const scene = (look, prefix, mini, opt = {}) => {\n    const key = look + JSON.stringify(opt);")
+art = smaller(art, "if (!cache[look]) { seed = 7; cache[look] = `<defs>${DEFS}</defs>${draw()}`; }", "if (!cache[key]) { seed = 7; cache[key] = `<defs>${DEFS}</defs>${draw(opt)}`; }")
+art = smaller(art, "const body = cache[look].replace", "const body = cache[key].replace")
+art = smaller(art, "${win(12, 20, 52, 56, 2)}", '${opt.noWindow ? "" : win(12, 20, 52, 56, 2)}')
+a = art.index('<rect x="76" y="0" width="44" height="76" fill="url(#wood)"/>')
+end = '<path d="M104 46v12" stroke="#cfd6dd" stroke-width="1.5"/>'
+b = art.index(end, a) + len(end)
+art = art[:a] + '${opt.noDoor ? "" : `' + art[a:b] + '`}' + art[b:]
+art = smaller(art, 's += `<polygon points="${pts(T(78, 104, 1)', 'if (!opt.fullRoof) s += `<polygon points="${pts(T(78, 104, 1)')
+art = smaller(art, "const mods = [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u, 5, 20, 28.5], [u, 34.5, 20, 28.5]]);",
+    "const mods = opt.fullRoof\n      ? Array.from({ length: 8 }, (_, i) => [[2 + i * 20.4, 1.5, 19.2, 32], [2 + i * 20.4, 35, 19.2, 32]]).flat()\n"
+    "      : [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u, 5, 20, 28.5], [u, 34.5, 20, 28.5]]);\n")
+
+UNITA = '''/* unità esterna, girata di 90°: la griglia guarda davanti; sta al bordo destro del pavimento */
+    const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);
+    const wide = U(54), deep = U(DEPTH_ISO);
+    const x0 = 172, x1 = x0 + wide, y0 = -18, y1 = y0 + deep, mid = x0 + wide / 2;
+    s += `<polygon points="${pts(P(x0 - U(5), y1 + U(5)), P(x1 + U(5), y1 + U(5)), P(x1 + U(10), y0), P(x0, y0))}" fill="#000" opacity=".55" filter="url(#b4)"/>`;
+    s += G(`translate(${P(mid, y0 + deep / 2, uh).map(n).join(" ")}) scale(${n4(U(0.75))})`, vapor(86, 0.9));
+    const top = pts(P(x0, y0, uh), P(x1, y0, uh), P(x1, y1, uh), P(x0, y1, uh));
+    s += `<polygon points="${top}" fill="url(#uT)"/><polygon points="${top}" fill="#fff" opacity=".2"/><polygon class="s-ice" points="${top}" fill="#eef9ff" opacity=".55"/>`;
+    const l = P(x0, y1, uh), r = P(x1, y1, uh), w = deep / k;
+    s += G(`matrix(${n4(c * k)} ${n4(sn * k)} 0 ${n4(k)} ${n(l[0])} ${n(l[1])})`, front(22));
+    s += G(`matrix(${n4(c * k)} -${n4(sn * k)} 0 ${n4(k)} ${n(r[0])} ${n(r[1])})`, side([0, 0], [w, 0], [w, 115], [0, 115]));
+    s += `<polyline points="${pts(l, r, P(x1, y0, uh))}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".8"/>`;
+    const air = [[7, 42], [17, 30], [27, 44], [33, 26]].map(([x, h]) => {
+      const q = [[0, h], [9, h + 2], [18, h - 6], [28, h - 9]].map(([dy, z]) => P(x0 + x, y1 + dy, U(z))).map((v) => v.map(n).join(" "));
+      return `M${q[0]}C${q.slice(1).join(" ")}`;
+    });
+    const from = P(mid, y1, U(36)), to = P(mid, y1 + 30, U(30)), foot = P(mid, y1, 0);
+    s += stream(air, from[0], from[1], to[0], to[1]) + drip([-12, 0, 12].map((v) => foot[0] + v), foot[1] - U(2));
+    '''
+a = art.index("/* tubi a terra */")
+b = art.index('s += "</g>";', a)
+art = art[:a] + UNITA + art[b:]
+art = smaller(art, "u = P(x1, Y(50), U(4));", "u = P(x1, y1, U(4));")
+
+ground = "'<rect y=\"300\" width=\"420\" height=\"200\" fill=\"url(#gA)\"/>';"
+art = smaller(art, ground, ground + "\n    s += '<g transform=\"translate(207 322) scale(1.14) translate(-207 -322)\">';")
+art = smaller(art, 'return `${s}<rect y="470"', 'return `${s}<!--fine--></g><rect y="470"')
+
 parts = [
     ("// GENERATO da tools/estrai_grafica.py: non modificare a mano.\n"
      "// Disegno e grafico dalla card Base di Kronoterm (licenza MIT, vedi LICENSE).\n"
