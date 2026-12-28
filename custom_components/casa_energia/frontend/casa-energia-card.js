@@ -48,6 +48,12 @@ const CSS = `
 .ask .yes,.empty button{background:#0b66b3;border-color:#0b66b3}
 .empty{padding:40px 24px;text-align:center;color:#cbd5df}
 .pop .charts{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* tavolozza: fondo più chiaro della card, card oscurata dietro, un riquadro per ogni gruppo */
+.pop{background:#2b3643;border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 100vmax rgba(3,6,10,.72);--pb:#2b3643;--pl:rgba(255,255,255,.16)}
+.pop .grp{margin-top:12px;padding:12px;border-radius:14px;background:#151c24;border:1px solid rgba(255,255,255,.08)}
+.pop .grp h5{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8fc3ff}
+.pop .grp .pvt{margin:0;padding:0;border:0}.pop .grp .pvt+.pvt{margin-top:12px;padding-top:12px;border-top:1px solid var(--pl)}
+.pop .grp .charts{margin-top:14px;padding-top:14px;border-top:1px solid var(--pl)}
 `;
 
 const CROP = { casa: "0 126 420 315", sezione: "0 124 420 315", schema: "0 0 420 432" };
@@ -419,7 +425,7 @@ class CasaEnergiaCard extends HTMLElement {
     const sw = (key, label, on) => `<div class="pvt"><span>${label}</span><button type="button" class="tg" role="switch" aria-label="${label}" aria-checked="${on}" data-key="${key}"></button></div>`;
     const admin = this._hass.user && this._hass.user.is_admin;
     pop.style.maxHeight = "none";
-    pop.innerHTML = `<div class="ph"><strong>${tr("Aspetto della scheda")}</strong><button type="button" class="x" data-act="close" aria-label="${tr("Chiudi")}">${icon("close")}</button></div><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${tr(l)}</em></button>`).join("")}</div>${sw("chart", tr("Grafico 24 ore"), c.chart.show)}${c.chart.show ? `<div class="looks charts" style="margin-top:12px">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${tr(l)}</em></button>`).join("")}</div>` : ""}${sw("car", tr("Auto nel disegno"), c.car)}${sw("panels", tr("Pannelli solari sul tetto"), c.panels)}<p>${admin ? tr("Salva vale per tutti gli utenti.") : tr("Salva vale solo su questo dispositivo.")}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">${tr("Salva")}</button>${admin ? `<button type="button" data-act="manage">⚙ ${tr("Gestisci sensori")}</button>` : ""}</div>`;
+    pop.innerHTML = `<div class="ph"><strong>${tr("Aspetto della scheda")}</strong><button type="button" class="x" data-act="close" aria-label="${tr("Chiudi")}">${icon("close")}</button></div><div class="grp"><h5>${tr("Stile del disegno")}</h5><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${tr(l)}</em></button>`).join("")}</div></div><div class="grp">${sw("chart", tr("Grafico 24 ore"), c.chart.show)}${c.chart.show ? `<div class="looks charts">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${tr(l)}</em></button>`).join("")}</div>` : ""}</div><div class="grp">${sw("car", tr("Auto nel disegno"), c.car)}${sw("panels", tr("Pannelli solari sul tetto"), c.panels)}</div><p>${admin ? tr("Salva vale per tutti gli utenti.") : tr("Salva vale solo su questo dispositivo.")}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">${tr("Salva")}</button>${admin ? `<button type="button" data-act="manage">⚙ ${tr("Gestisci sensori")}</button>` : ""}</div>`;
   }
 
   /* La scelta si vede subito; "Salva" la rende definitiva. */
