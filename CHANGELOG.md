@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 - 2026-12-28
+
+- Nuova card **Card 1**: grafici a scelta uno sotto l'altro (24 ore, 7 o 30 giorni), con nome, sensore, colore e ordine.
+- Riquadro FV: potenza di adesso e produzione di oggi in kWh, senza la barra gialla.
+- Pagine **Novità** e **Cosa puoi fare** nella gestione.
+
 ## 0.1.11 - 2026-12-28
 
 - Sul grafico ci si muove col dito o col mouse: si leggono valore e ora di ogni punto.

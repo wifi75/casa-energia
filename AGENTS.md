@@ -26,6 +26,7 @@ Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotov
 
 ## Regole del progetto
 
+- A ogni versione si aggiornano le pagine «Novità» e «Cosa puoi fare» (`frontend/help.js`, `npm test` lo controlla), CHANGELOG e i due README.
 - Autore: Tiziano Cassone (compare in README, descrizione del repository e note di release).
 - Il Marketplace installa le release: ogni modifica da distribuire richiede versione in `manifest.json`, CHANGELOG, tag e release. Anche l'icona nella lista viene presa dall'ultima release.
 

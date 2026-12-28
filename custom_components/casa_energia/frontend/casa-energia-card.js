@@ -1,4 +1,6 @@
-import { BASE_STYLE, useData, useSection, esc, nowMinutes } from "./art.js";
+import { BASE_STYLE, esc, nowMinutes } from "./art.js";
+import { chartBox, listenCharts, CHART_CSS } from "./charts.js";
+import "./casa-energia-card1.js";
 import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration, say } from "./model.js";
 import { drawScene, icon } from "./draw.js";
 import { tr, setLang, langOf } from "./i18n.js";
@@ -9,17 +11,15 @@ const CSS = `
 .ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sec{border-top:1px solid var(--hair)}
-/* due grafici: ognuno nel suo riquadro, con il suo colore, ben staccati */
-.two{border-top:1px solid var(--hair);padding:11px;display:grid;gap:14px}
-.two .gr{border-radius:14px;border:1px solid color-mix(in srgb,var(--k) 38%,transparent);border-top:3px solid var(--k);background:#18212b;--bg:#18212b;overflow:hidden}
-.two .cs{border-top:0;padding:10px 0 8px}.two .cs header{padding:0 12px 6px}.two .cs h3{color:var(--k);font-weight:700}.two .cs h3 .i{color:var(--k)}
-.two .cs strong{font-size:14px}.two .c-g svg{display:block}
+${CHART_CSS}
+.two{border-top:1px solid var(--hair)}
 .blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
 :is(.v,.fv){font-variant-numeric:tabular-nums}
 .v{--bw:min(42%,162px);width:var(--bw);max-width:none;overflow-wrap:normal}.v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fv,.fv[data-moved]{width:172px;justify-content:center;white-space:nowrap}
+.fv,.fv[data-moved]{width:150px;justify-content:center;white-space:nowrap}.fv.wide,.fv.wide[data-moved]{width:238px}
+.fv{gap:8px;padding:5px 10px;right:auto;left:50%;transform:translateX(-50%)}.fv em{font-style:normal}.fv b{font-size:15px;font-weight:700}.fv .now{color:#ffd23f}.fv>span+s+span{color:#cbd5df}.fv>span+s+span b{color:#fff}.fv s{width:1px;height:14px;background:rgba(255,255,255,.28);text-decoration:none}.fv.wide em{display:none}
 :is(.v,.fv)[data-moved]{right:auto;bottom:auto;max-width:none;transform:none;transform-origin:top left;margin:0}
 .v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px;background:rgba(12,24,38,.66);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
@@ -85,7 +85,7 @@ class CasaEnergiaCard extends HTMLElement {
     this._draft = null;
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) this.shadowRoot.addEventListener(type, (e) => this._drag(e));
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerout", "keydown"]) this.shadowRoot.addEventListener(type, (e) => this._cursor(e));
+    listenCharts(this);
   }
 
   static getStubConfig() { return {}; }
@@ -123,7 +123,7 @@ class CasaEnergiaCard extends HTMLElement {
 
   _entities(c) {
     return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.battery.power, c.battery.soc, c.battery.voltage, c.battery.current,
-      c.grid.power, c.grid.voltage, c.home.power, c.pdc.mode, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
+      c.grid.power, c.grid.voltage, c.home.power, c.solar_today, c.pdc.mode, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
   }
 
   _render(force) {
@@ -275,9 +275,10 @@ class CasaEnergiaCard extends HTMLElement {
       if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? say(c, "Piena alle") : say(c, "Vuota alle"), "#4ade80", { n: hm(b.until), u: "" }, "", go("batterie", "", `text:${b.dir === "charge" ? "Piena alle" : "Vuota alle"}`), say(c, "tra {t}", { t: duration(b.hours) })]);
       below = kv(top) + kv(low);
     }
-    if (c.look !== "schema" && c.panels && m.solarTotal > 30) {
+    if (c.look !== "schema" && c.panels && (m.solarTotal > 30 || m.solarToday > 0)) {
       const p = fmtPower(m.solarTotal);
-      pv = `<span class="fv"${place("fv")}${go("sole", "", "text:FV")}>${icon("sun")}${esc(say(c, "FV"))} ${p.n} ${p.u}<i style="--fill:${Math.min(1, m.solarTotal / 6000).toFixed(2)}"></i></span>`;
+      const today = m.solarToday === null ? "" : `<s></s><span>${esc(say(c, "oggi"))} <b>${fmtNum(m.solarToday)}</b> kWh</span>`;
+      pv = `<span class="fv${today ? " wide" : ""}"${place("fv")}${go("sole", "", "text:FV")}>${icon("sun")}<span><em>${esc(say(c, "FV"))}</em> <b class="now">${p.n}</b> ${p.u}</span>${today}</span>`;
     }
 
     let banks = "";
@@ -308,93 +309,15 @@ class CasaEnergiaCard extends HTMLElement {
   _chart(c) {
     if (!c.chart.show || !this._hass.callWS) return "";
     const second = c.chart.entity2 || c.grid.power;
-    const list = [{ id: c.chart.entity || c.home.power, title: c.chart.title, field: "chart.title", color: "#ffd166" }];
-    if (c.chart.second && second) list.push({ id: second, field: "chart.title2", color: "#a5b4fc", title: c.chart.title2 || (second === c.grid.power ? tr("Prelievi ultime 24 ore") : "") });
+    const list = [{ id: c.chart.entity || c.home.power, title: c.chart.title, fallback: tr("Consumi ultime 24 ore"), field: "chart.title", color: "#ffd166" }];
+    if (c.chart.second && second) list.push({ id: second, title: c.chart.title2, fallback: second === c.grid.power ? tr("Prelievi ultime 24 ore") : "", field: "chart.title2", color: "#a5b4fc" });
     const shown = list.filter((x) => this._hass.states[x.id]);
     const two = shown.length > 1;
-    const html = shown.map((x, n) => this._one(c, x, n, two)).join("");
-    return two ? `<div class="two">${html}</div>` : html;
-  }
-
-  _one(c, { id, title, field, color }, n, small) {
-    const st = this._hass.states[id];
+    const width = Math.max(260, Math.min(600, this.offsetWidth || 420)) - (two ? 22 : 0);
     /* il grafico disegna solo valori positivi: un sensore segnato al contrario va girato */
-    const flip = (id === c.grid.power && c.grid.invert) || (id === c.battery.power && c.battery.invert) ? -1 : 1;
-    const unit = (String(st.attributes.unit_of_measurement || "W").toLowerCase() === "kw" ? 1000 : 1) * flip;
-    const now = Date.now();
-    this._use = this._use || {};
-    if (!this._use[n] || this._use[n].id !== id || this._use[n].unit !== unit) this._use[n] = { id, unit, next: 0, data: null };
-    const use = this._use[n];
-    if (now >= use.next && !use.busy) {
-      use.busy = true;
-      use.next = now + 300000;
-      this._hass.callWS({ type: "history/history_during_period", start_time: new Date(now - 86400000).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true })
-        .then((r) => { use.data = useData(r && r[id], unit, now); })
-        .catch(() => { use.next = now + 60000; })
-        .finally(() => { use.busy = false; this._render(true); });
-    }
-    if (!use.data) return "";
-    const zone = this._hass.config && this._hass.config.time_zone;
-    const width = Math.max(260, Math.min(600, this.offsetWidth || 420)) - (small ? 22 : 0);
-    let { html, view } = useSection(use.data, c.chart.style, width, zone, false, small);
-    const name = title || (n ? esc(st.attributes.friendly_name || id) : "");
-    if (name) html = html.replace(`${tr("Consumi ultime 24 ore")}</h3>`, () => `${title ? esc(title) : name}</h3>`);
-    /* ogni grafico ha i suoi gradienti */
-    if (n) html = html.replace(/(id="|url\(#)cs([lfmc])/g, `$1cs${n}$2`);
-    this._views = this._views || {};
-    this._views[n] = view;
-    return `<div class="gr" data-n="${n}" data-go="aspetto" data-id="" data-field="${field}" style="--k:${color}">${html}</div>`;
-  }
-
-  /* Dito o mouse sul grafico: la linea segue e mostra valore e ora di quel punto. */
-  _scrub(box, i) {
-    const view = this._views && this._views[box.dataset.n];
-    const line = box.querySelector(".c-x"), tip = box.querySelector(".c-tip");
-    if (!view || !line) return;
-    const n = Math.max(0, Math.min(view.bins.length - 1, i)), bin = view.bins[n];
-    const x = view.x0 + ((n + 0.5) / view.bins.length) * (view.x1 - view.x0);
-    box._i = n;
-    clearTimeout(box._hide);
-    box.querySelector(".cs").classList.add("c-on");
-    line.style.display = "";
-    line.setAttribute("transform", `translate(${x.toFixed(1)} 0)`);
-    const dot = line.querySelector("circle");
-    dot.style.display = bin ? "" : "none";
-    if (bin) dot.setAttribute("cy", bin.y.toFixed(1));
-    const p = bin && fmtPower(bin.w);
-    tip.textContent = bin ? `${p.n} ${p.u} · ${bin.hm}` : tr("nessun dato");
-    tip.hidden = false;
-    tip.style.left = `${Math.max(14, Math.min(86, (x / view.W) * 100))}%`;
-    box.querySelector(".c-say").textContent = tip.textContent;
-  }
-
-  _unscrub(box) {
-    clearTimeout(box._hide);
-    const line = box.querySelector(".c-x");
-    if (!line) return;
-    line.style.display = "none";
-    box.querySelector(".c-tip").hidden = true;
-    box.querySelector(".cs").classList.remove("c-on");
-  }
-
-  _cursor(e) {
-    const graph = e.composedPath().find((n) => n instanceof Element && n.matches(".c-g"));
-    if (!graph) return;
-    const box = graph.closest(".gr"), view = this._views && this._views[box.dataset.n];
-    if (!view) return;
-    if (e.type === "keydown") {
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        e.preventDefault();
-        this._scrub(box, (box._i === undefined ? view.start : box._i) + (e.key === "ArrowLeft" ? -1 : 1));
-      } else if (e.key === "Escape") this._unscrub(box);
-      return;
-    }
-    /* uscito il mouse sparisce subito; sollevato il dito resta leggibile qualche secondo */
-    if (e.type === "pointerout") { if (e.pointerType === "mouse" && !graph.contains(e.relatedTarget)) this._unscrub(box); return; }
-    if (e.type === "pointerup" || e.type === "pointercancel") { if (e.pointerType !== "mouse") box._hide = setTimeout(() => this._unscrub(box), 3000); return; }
-    const svg = graph.querySelector("svg").getBoundingClientRect();
-    const at = ((e.clientX - svg.left) / svg.width) * view.W;
-    this._scrub(box, Math.floor(((at - view.x0) / (view.x1 - view.x0)) * view.bins.length));
+    const flip = (id) => (id === c.grid.power && c.grid.invert) || (id === c.battery.power && c.battery.invert);
+    const html = shown.map((x, n) => chartBox(this, { ...x, style: c.chart.style, flip: flip(x.id), small: two, width, quiet: true }, n)).join("");
+    return two ? `<div class="two">${html}</div>` : html;
   }
 
   /* ---------- tocchi ---------- */

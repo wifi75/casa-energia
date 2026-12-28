@@ -1,13 +1,15 @@
 /* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
 import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
-import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, BOXES } from "./model.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
-import { addCard } from "./dashboard.js";
+import { addCard, CARD_TYPE } from "./dashboard.js";
 import { tr, setLang, langOf } from "./i18n.js";
+import { NEWS, GUIDE } from "./help.js";
 
-const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"]];
+const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Card 1"], ["card1", "wave", "Grafici"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"], ["Aiuto"], ["novita", "bolt", "Novità"], ["guida", "home", "Cosa puoi fare"]];
+const PRESETS = [["consumi", "Consumi"], ["prelievi", "Prelievi"], ["produzione", "Produzione"], ["pdc", "Pompa di calore"], ["altro", "Altro grafico"]];
 const POWER = ["sensor", "number", "input_number"], SHOWN = ["sensor", "number", "input_number", "binary_sensor", "cover", "lock", "climate", "person", "input_boolean", "counter"], SWITCH = ["switch", "input_boolean", "light", "fan"], ANY = ["sensor", "binary_sensor", "climate", "select", "input_select", "water_heater"];
 
 const CSS = `
@@ -15,6 +17,9 @@ const CSS = `
 :host{display:grid;grid-template-rows:auto 1fr;height:100vh;background:var(--primary-background-color,#f3f5f8);color:var(--primary-text-color,#16202b);font-family:var(--paper-font-body1_-_font-family,Roboto,system-ui,sans-serif);font-size:14px;--card:var(--card-background-color,#fff);--line:var(--divider-color,#e3e8ee);--mu:var(--secondary-text-color,#64748b);--ac:#1668dc}
 .i,svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,input,select,textarea{font:inherit;color:inherit}
+.help-list{padding:14px 20px 14px 38px;line-height:1.55}.help-list li+li{margin-top:7px}
+aside [hidden]{display:none!important}
+.adds{display:flex;flex-wrap:wrap;gap:8px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
 header h1{font-size:19px}header p{font-size:12.5px;color:var(--mu);margin-top:2px}
 .sp{flex:1}
@@ -119,6 +124,10 @@ class CasaEnergiaPanel extends HTMLElement {
     this._preview.addEventListener("casa-energia-go", (e) => this._go(e.detail));
     this._preview.addEventListener("casa-energia-move", (e) => this._moved(e.detail));
     this.shadowRoot.querySelector("aside").appendChild(this._preview);
+    this._preview1 = document.createElement("casa-energia-card1");
+    this._preview1.setConfig({});
+    this._preview1.addEventListener("casa-energia-go", (e) => this._go(e.detail));
+    this.shadowRoot.querySelector("aside").appendChild(this._preview1);
     this._unwatch = watchConfig(this._hass, (config, error) => {
       if (error) { this.shadowRoot.querySelector("section").innerHTML = `<p class="lead">${esc(tr(error))}</p>`; return; }
       if (config) this._saved = config;
@@ -129,13 +138,14 @@ class CasaEnergiaPanel extends HTMLElement {
   _load(config) {
     this._draft = structuredClone(config);
     this._preview.hass = this._hass;
+    this._preview1.hass = this._hass;
     this._render();
   }
 
   _changed(rerender = true) {
     this._dirty = true;
     this._status(tr("Modifiche da salvare"), "");
-    if (rerender) this._render(); else { this._preview.draft = this._draft; }
+    if (rerender) this._render(); else this._show();
   }
 
   _status(text, kind) {
@@ -159,9 +169,46 @@ class CasaEnergiaPanel extends HTMLElement {
     root.querySelector("nav").innerHTML = NAV.map((n) => (n.length === 1 ? `<small>${tr(n[0])}</small>` : `<button type="button" data-page="${n[0]}" class="${n[0] === this._page ? "on" : ""}">${icon(n[1] === "sezione" ? "home" : n[1])}${tr(n[2])}${counts[n[0]] ? `<em>${counts[n[0]]}</em>` : ""}</button>`)).join("");
     root.querySelector("section").innerHTML = this[`_page_${this._page}`]() + this._boxes() + this._texts();
     root.querySelector("section").scrollTop = scroll;
-    this._preview.draft = this._draft;
+    this._show();
     root.querySelectorAll("[data-thumb]").forEach((el) => { el.innerHTML = this._preview.thumb(el.dataset.thumb, `pg${el.dataset.thumb}`); });
     this._values();
+  }
+
+  /* a destra la card che si sta modificando */
+  _show() {
+    const one = this._page === "card1";
+    this._preview.hidden = one;
+    this._preview1.hidden = !one;
+    (one ? this._preview1 : this._preview).draft = this._draft;
+  }
+
+  _page_card1() {
+    const add = `<div class="line adds">${PRESETS.map(([k, l]) => `<button type="button" class="btn" data-add="card1.charts:${k}">＋ ${tr(l)}</button>`).join("")}</div>`;
+    return `<h2>Card 1</h2><p class="lead">${tr("Una card separata con i grafici che vuoi, uno sotto l'altro. La aggiungi alla plancia con «Metti nella plancia».")}</p><div class="box"><div class="form">${this._text(tr("Titolo della card"), "card1.title", "", "Card 1")}</div></div><h4>${tr("Aggiungi un grafico")}</h4>${add}<h4>${tr("I tuoi grafici")}</h4>`
+      + this._list("card1.charts", (x, i) => ({ icon: "wave", color: x.color, name: tr("Grafico {n}", { n: i + 1 }), entities: [x.entity], value: x.entity }), (x, i) =>
+        this._entity(tr("Sensore"), `card1.charts.${i}.entity`, POWER, tr("Potenza (W, kW) o energia (kWh). Per prelievi e produzione di più giorni è più preciso un sensore di energia."))
+        + this._field(tr("Periodo"), this._seg(`card1.charts.${i}.period`, PERIODS))
+        + this._field(tr("Forma (per la potenza nelle 24 ore)"), this._seg(`card1.charts.${i}.style`, CHART_KINDS))
+        + this._field(tr("Colore"), `<input class="in" type="color" data-path="card1.charts.${i}.color" value="${x.color}" aria-label="${tr("Colore")}">`)
+        + `<div class="wide">${this._switch(tr("Inverti il segno del sensore"), `card1.charts.${i}.invert`)}</div>`);
+  }
+
+  _page_novita() {
+    return `<h2>${tr("Novità")}</h2><p class="lead">${tr("Cosa è cambiato, versione per versione.")}</p>${NEWS.map(([v, items]) => `<h4>${tr("Versione {v}", { v })}</h4><div class="box"><ul class="help-list">${items.map((x) => `<li>${esc(tr(x))}</li>`).join("")}</ul></div>`).join("")}`;
+  }
+  _page_guida() {
+    return `<h2>${tr("Cosa puoi fare")}</h2><p class="lead">${tr("Tutto quello che si può fare con le card.")}</p>${GUIDE.map(([title, items]) => `<h4>${esc(tr(title))}</h4><div class="box"><ul class="help-list">${items.map((x) => `<li>${esc(tr(x))}</li>`).join("")}</ul></div>`).join("")}`;
+  }
+
+  /* un grafico nuovo con nome e sensore già proposti */
+  _newChart(kind) {
+    const d = this._draft, pdc = d.loads.find((l) => l.kind === "pdc");
+    const preset = { consumi: [d.home.power], prelievi: [d.grid.power, d.grid.invert], produzione: [d.solar_today || (d.solar[0] && d.solar[0].entity)], pdc: [pdc && pdc.power], altro: [""] }[kind];
+    const id = newId();
+    const chart = { id, name: kind === "altro" ? "" : tr(PRESETS.find(([k]) => k === kind)[1]), entity: preset[0] || "", invert: !!preset[1], color: CHART_COLORS[d.card1.charts.length % CHART_COLORS.length] };
+    this._draft = normalizeConfig({ ...d, card1: { ...d.card1, charts: [...d.card1.charts, chart] } });
+    this._open = id;
+    this._changed();
   }
 
   /* ---------- pezzi di modulo ---------- */
@@ -171,7 +218,7 @@ class CasaEnergiaPanel extends HTMLElement {
   }
   _entity(label, path, domains, help = "") {
     const kind = fieldKind(path), id = get(this._draft, path) || "";
-    const need = { power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), current: tr("Serve un sensore di corrente in ampere (A)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
+    const need = { energy: tr("Serve l'energia prodotta oggi, in kWh (per esempio «produzione di oggi»), non la potenza."), flow: tr("Serve un sensore di potenza (W, kW) o di energia (kWh)."), power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), current: tr("Serve un sensore di corrente in ampere (A)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
     const unit = id && this._hass.states[id] ? this._hass.states[id].attributes.unit_of_measurement : "";
     const wrong = unitFits(kind, unit) ? "" : `<span class="bad">${esc(tr("⚠ Questo sensore è in {u}: qui non va bene, il valore non viene mostrato.", { u: unit }))}</span>`;
     return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(id)}" placeholder="${tr("Cerca per nome o entità…")}" autocomplete="off" aria-label="${label}"></div>`, [need ? `<b>${need}</b>` : "", help, wrong].filter(Boolean).join("<br>"), true);
@@ -194,7 +241,7 @@ class CasaEnergiaPanel extends HTMLElement {
 
   /* elenco riordinabile; filter limita le voci mostrate senza cambiare gli indici veri */
   _list(key, meta, form, filter = () => true) {
-    const items = this._draft[key].map((x, i) => [x, i]).filter(([x]) => filter(x));
+    const items = get(this._draft, key).map((x, i) => [x, i]).filter(([x]) => filter(x));
     if (!items.length) return `<div class="box empty">${tr("Ancora niente. Usa il pulsante in alto per aggiungere.")}</div>`;
     return `<div class="box">${items.map(([x, i], n) => {
       const m = meta(x, i), open = this._open === x.id;
@@ -230,6 +277,7 @@ class CasaEnergiaPanel extends HTMLElement {
   _page_sole() {
     return this._head(tr("Impianti solari"), tr("Uno per inverter: la card mostra ciascuno e la somma."), "solar", tr("Aggiungi impianto"))
       + this._list("solar", (s, i) => ({ icon: "sun", color: "#eab308", name: tr("Impianto {n}", { n: i + 1 }), entities: [s.entity], value: s.entity }), (s, i) => this._entity(tr("Sensore di produzione"), `solar.${i}.entity`, POWER, tr("Potenza prodotta adesso (W o kW).")))
+      + `<h4>${tr("Produzione di oggi")}</h4><div class="box"><div class="form">${this._entity(tr("Energia prodotta oggi (totale)"), "solar_today", POWER, tr("Compare nel riquadro FV accanto alla potenza."))}</div></div>`
       + `<h4>${tr("Disegno")}</h4>${this._switch(tr("Pannelli sul tetto"), "panels")}`;
   }
   _page_batterie() {
@@ -446,7 +494,7 @@ class CasaEnergiaPanel extends HTMLElement {
       return;
     }
     if (d.move) {
-      const [key, a, b] = d.move.split(":"), list = this._draft[key];
+      const [key, a, b] = d.move.split(":"), list = get(this._draft, key);
       [list[a], list[b]] = [list[b], list[a]];
       this._changed();
       return;
@@ -454,12 +502,13 @@ class CasaEnergiaPanel extends HTMLElement {
     if (d.del) {
       const [key, i] = d.del.split(":");
       if (!window.confirm(tr("Eliminare questa voce?"))) return;
-      this._draft[key].splice(Number(i), 1);
+      get(this._draft, key).splice(Number(i), 1);
       this._changed();
       return;
     }
     if (d.add) {
       const [key, kind] = d.add.split(":");
+      if (key === "card1.charts") { this._newChart(kind); return; }
       const id = newId();
       this._draft = normalizeConfig({ ...this._draft, [key]: [...this._draft[key], { id, kind }] });
       this._open = id;
@@ -491,10 +540,10 @@ class CasaEnergiaPanel extends HTMLElement {
   /* Sceglie plancia e vista e aggiunge la card in cima; "Annulla modifica" rimette la plancia com'era. */
   async _place() {
     const box = document.createElement("dialog");
-    box.innerHTML = `<h2>${tr("Metti nella plancia")}</h2><p class="lead">${tr("La card viene aggiunta in cima alla vista scelta. Le altre card non vengono toccate.")}</p><div class="form" style="padding:0 0 16px">${this._field(tr("Plancia"), '<select class="in" data-dash></select>')}${this._field(tr("Vista"), '<select class="in" data-view></select>')}${this._field(tr("Dove"), '<select class="in" data-column></select>')}</div><div class="line"><button type="button" class="btn p" value="add" disabled>${tr("Aggiungi")}</button><button type="button" class="btn" value="undo" hidden>${tr("Annulla modifica")}</button><button type="button" class="btn" value="open" hidden>${tr("Apri la plancia")}</button><button type="button" class="btn" value="no">${tr("Chiudi")}</button></div><p class="note" role="status" style="margin-top:12px"></p>`;
+    box.innerHTML = `<h2>${tr("Metti nella plancia")}</h2><p class="lead">${tr("La card viene aggiunta in cima alla vista scelta. Le altre card non vengono toccate.")}</p><div class="form" style="padding:0 0 16px">${this._field(tr("Quale card"), `<select class="in" data-type><option value="${CARD_TYPE}">Casa Energia</option><option value="${CARD_TYPE}1" ${this._page === "card1" ? "selected" : ""}>Card 1</option></select>`)}${this._field(tr("Plancia"), '<select class="in" data-dash></select>')}${this._field(tr("Vista"), '<select class="in" data-view></select>')}${this._field(tr("Dove"), '<select class="in" data-column></select>')}</div><div class="line"><button type="button" class="btn p" value="add" disabled>${tr("Aggiungi")}</button><button type="button" class="btn" value="undo" hidden>${tr("Annulla modifica")}</button><button type="button" class="btn" value="open" hidden>${tr("Apri la plancia")}</button><button type="button" class="btn" value="no">${tr("Chiudi")}</button></div><p class="note" role="status" style="margin-top:12px"></p>`;
     const dash = box.querySelector("[data-dash]"), view = box.querySelector("[data-view]"), note = box.querySelector(".note"), add = box.querySelector("[value=add]");
     const say = (text, kind = "") => { note.textContent = text; note.className = `note ${kind}`; };
-    const column = box.querySelector("[data-column]");
+    const column = box.querySelector("[data-column]"), type = box.querySelector("[data-type]");
     /* colonne della vista scelta: la card può andare in cima a una di queste */
     const columns = () => {
       const list = ((config && config.views && config.views[view.value]) || {}).sections || [];
@@ -529,7 +578,7 @@ class CasaEnergiaPanel extends HTMLElement {
       try {
         /* si rilegge subito prima di scrivere, per non cancellare modifiche fatte nel frattempo */
         const now = await this._hass.callWS({ type: "lovelace/config", url_path: path(), force: true });
-        const next = v === "undo" ? { config: before } : addCard(now, Number(view.value), column.value === "" ? null : Number(column.value));
+        const next = v === "undo" ? { config: before } : addCard(now, Number(view.value), column.value === "" ? null : Number(column.value), type.value);
         if (next.error) { say(tr(next.error), "bad"); e.target.disabled = false; return; }
         await this._hass.callWS({ type: "lovelace/config/save", url_path: path(), config: next.config });
         if (v === "add") { before = now; config = next.config; say(tr("Card aggiunta alla plancia."), "ok"); }

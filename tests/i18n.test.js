@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { CATALOG, LANGS, setLang, tr } from "../custom_components/casa_energia/frontend/i18n.js";
 import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, TEXT_GROUPS, computeModel, normalizeConfig, fmtPower, duration } from "../custom_components/casa_energia/frontend/model.js";
 
+import { NEWS, GUIDE } from "../custom_components/casa_energia/frontend/help.js";
+
 const dir = new URL("../custom_components/casa_energia/frontend/", import.meta.url);
 
 test("ogni frase usata ha le quattro traduzioni, con gli stessi segnaposto", () => {
@@ -38,4 +40,11 @@ test("nessun segnaposto resta chiuso fra apici, dove non viene sostituito", () =
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js") && f !== "art.js")) {
     assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /'[^'`\n]*\$\{(tr|say)\([^'\n]*'/, file);
   }
+});
+
+test("novità aggiornate alla versione del manifest, e tradotte come la guida", () => {
+  const { version } = JSON.parse(readFileSync(new URL("../manifest.json", dir), "utf8"));
+  assert.equal(NEWS[0][0], version, "aggiungi le novità di questa versione in help.js");
+  const phrases = [...NEWS.flatMap(([, items]) => items), ...GUIDE.flatMap(([title, items]) => [title, ...items])];
+  assert.deepEqual(phrases.filter((t) => !CATALOG[t]), []);
 });

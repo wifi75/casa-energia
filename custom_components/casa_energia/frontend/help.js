@@ -1,0 +1,35 @@
+/* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
+   (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
+export const NEWS = [
+  ["0.1.12", [
+    "Nuova card «Card 1»: i grafici che vuoi, uno sotto l'altro (consumi, prelievi, produzione, pompa di calore o altro), per 24 ore, 7 giorni o 30 giorni.",
+    "Riquadro FV rinnovato: potenza di adesso e produzione di oggi in kWh.",
+    "Pagine «Novità» e «Cosa puoi fare».",
+  ]],
+  ["0.1.11", [
+    "Sul grafico ci si muove col dito o col mouse per leggere valore e ora.",
+    "Secondo grafico facoltativo nella card principale.",
+  ]],
+  ["0.1.10", [
+    "Tavolozza più chiara, titolo del grafico modificabile, niente più cache da svuotare dopo gli aggiornamenti.",
+  ]],
+];
+export const GUIDE = [
+  ["Card Casa Energia", [
+    "Tre disegni: Casa 3D, Casa in sezione, Schema impianto.",
+    "Fotovoltaico, batterie, rete, casa, pompa di calore, auto e qualsiasi altro carico, ognuno facoltativo.",
+    "Accendi e spegni i carichi dalla card, con conferma se la vuoi.",
+    "Nel pulsante tavolozza cambi disegno, grafici, auto e pannelli.",
+  ]],
+  ["Card 1: i grafici", [
+    "Aggiungi quanti grafici vuoi, con nome, sensore, colore e ordine a tua scelta; ognuno si può nascondere.",
+    "7 e 30 giorni usano le statistiche di Home Assistant: il sensore deve averle.",
+  ]],
+  ["Personalizzare", [
+    "Tocca un riquadro nell'anteprima per aprire le sue impostazioni.",
+    "Trascina i riquadri sul disegno, cambia dimensione e allineamento del testo.",
+    "Puoi cambiare tutte le scritte della card.",
+    "Con «Metti nella plancia» aggiungi la card che vuoi a una vista.",
+    "Copia e importa la configurazione per conservarla.",
+  ]],
+];

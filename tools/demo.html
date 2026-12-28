@@ -16,7 +16,7 @@ add("sensor.bat", night ? 1480 : -2150, "W", "Potenza batterie"); add("sensor.ba
 add("sensor.b1", night ? 60 : 74, "%", "Banco 1"); add("sensor.b2", night ? 56 : 71, "%", "Banco 2");
 add("sensor.casa", night ? 1540 : 2850, "W", "Consumo casa"); add("sensor.pdc", 1240, "W", "Pompa di calore");
 add("sensor.prese", 610, "W", "Prese"); add("sensor.lav", night ? 0 : 480, "W", "Lavatrice"); add("sensor.asc", 1, "W", "Asciugatrice");
-add("sensor.auto", 0, "W", "Auto potenza"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
+add("sensor.auto", 0, "W", "Auto potenza"); add("sensor.fv_oggi", night ? 21.4 : 18.6, "kWh", "Produzione di oggi"); add("sensor.prelievo_kwh", 1234, "kWh", "Energia prelevata"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
 let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   look: q.get("look") || "casa", chart: { show: true },
   solar: [{ name: N.a, entity: "sensor.fv_a" }, { name: N.b, entity: "sensor.fv_b" }],
@@ -25,6 +25,8 @@ let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   grid: { power: "sensor.rete", voltage: "sensor.rete_v" }, home: { power: "sensor.casa" },
   loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
   sky: night ? "night" : "day",
+  solar_today: "sensor.fv_oggi",
+  card1: { charts: [{ id: "a", name: N.prese, entity: "sensor.casa", color: "#ffd166" }, { id: "b", name: "7", entity: "sensor.prelievo_kwh", period: "7d", color: "#a5b4fc" }, { id: "c", name: "30", entity: "sensor.pdc", period: "30d", color: "#ff8a3c" }] },
 });
 const listeners = [];
 window.calls = [];
@@ -35,12 +37,16 @@ const hass = {
     window.calls.push(m);
     if (m.type === "casa_energia/save") { config = m.config; listeners.forEach((fn) => fn({ config })); return null; }
     const now = Date.now();
+    if (m.type === "recorder/statistics_during_period") {
+      const step = m.period === "hour" ? 3600000 : 86400000, count = Math.round((now - Date.parse(m.start_time)) / step);
+      return { [m.statistic_ids[0]]: Array.from({ length: count }, (_, i) => ({ start: now - (count - i) * step, end: now - (count - i - 1) * step, change: 3 + 8 * Math.abs(Math.sin(i * 1.3)), mean: 300 + 900 * Math.abs(Math.sin(i * 0.9)) })) };
+    }
     return { [m.entity_ids[0]]: Array.from({ length: 289 }, (_, i) => ({ lu: (now - (288 - i) * 300000) / 1000, s: String(Math.round(500 + 2500 * Math.exp(-(((i - 90) / 14) ** 2)) + 3000 * Math.exp(-(((i - 220) / 11) ** 2)) + 90 * Math.sin(i * 1.7))) })) };
   },
   callService: async (...a) => { window.calls.push(a); },
 };
 const panel = q.get("vista") === "panel";
-const el = document.createElement(panel ? "casa-energia-panel" : "casa-energia-card");
+const el = document.createElement(panel ? "casa-energia-panel" : q.get("vista") === "card1" ? "casa-energia-card1" : "casa-energia-card");
 if (panel) { document.getElementById("c").remove(); document.body.appendChild(el); } else { el.setConfig({}); document.getElementById("c").appendChild(el); }
 el.hass = hass;
 window.hass = hass; window.el = el;

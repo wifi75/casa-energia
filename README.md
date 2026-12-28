@@ -36,6 +36,12 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 ![Settings page](docs/immagini/en/settings.png)
 
+## Card 1: the charts you want
+
+A second card (`custom:casa-energia-card1`) with charts only, one below the other: consumption, grid import, production, heat pump or any power or energy sensor. Each one has its own name, sensor, period (24 hours, 7 days, 30 days), colour and order, and can be hidden. Set it up in **Casa Energia → Card 1**; add it to a dashboard with **Put on dashboard**. Multi-day periods use Home Assistant statistics.
+
+In the management page, **What's new** and **What you can do** list the changes of each version and every feature.
+
 ## Installation
 
 You need **Home Assistant 2026.3 or later**. From **2026.11** HACS is built into Home Assistant as the **Marketplace**, so there is nothing else to install (on older versions, see [below](#home-assistant-older-than-202611)).

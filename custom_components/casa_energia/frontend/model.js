@@ -1,6 +1,8 @@
 /* Calcoli della card: nessun DOM, provabili con node. Convenzioni (invert le scambia):
    rete > 0 = prelievo, batteria > 0 = scarica. Ogni elemento è facoltativo. */
 import { tr, dec } from "./i18n.js";
+import { PERIODS } from "./stats.js";
+export { PERIODS };
 export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["schema", "Schema impianto"]];
 export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
 export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
@@ -8,12 +10,15 @@ export const KINDS = [["generic", "Generico"], ["plug", "Prese"], ["pdc", "Pompa
 export const KIND_COLOR = { generic: "#94a3b8", plug: "#5aa9ff", pdc: "#ff8a3c", car: "#22d3ee", wash: "#f472b6", dry: "#a78bfa", dish: "#c084fc", lamp: "#a3e635", clima: "#2dd4bf" };
 
 export const SECTIONS = [["values", "Valori sotto il disegno"], ["banks", "Barre delle batterie"], ["loads", "Riquadri"], ["chart", "Grafico 24 ore"]];
+export const CHART_COLORS = ["#ffd166", "#a5b4fc", "#4ade80", "#ff8a3c", "#22d3ee", "#f472b6"];
 const POWER_UNITS = ["", "w", "kw", "mw"];
 const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.map(([k]) => k)])].filter((k) => SECTIONS.some(([s]) => s === k));
 
 /* Che unità serve a ogni campo: la potenza di adesso (W) non è l'energia accumulata (kWh). */
-const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"], current: ["a", "ma"] };
+const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"], current: ["a", "ma"], energy: ["wh", "kwh", "mwh"], flow: ["w", "kw", "mw", "wh", "kwh", "mwh"] };
 export function fieldKind(path) {
+  if (path === "solar_today") return "energy";
+  if (/^card1\.charts\.\d+\.entity$/.test(path)) return "flow";
   if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity2?)$/.test(path)) return "power";
   if (/(^|\.)soc$/.test(path)) return "percent";
   if (/\.voltage$/.test(path)) return "voltage";
@@ -33,7 +38,7 @@ const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 export const TEXT_GROUPS = {
   aspetto: ["Tutto dal sole", "Si va a batteria", "Sole e rete", "Si preleva dalla rete", "la batteria si carica", "la batteria si carica e avanzano {p}", "autonomia {t}", "avanzano {p}", "la pompa di calore scalda l'acqua", "la pompa di calore è in funzione"],
   stato: ["Allarmi", "Cloud"],
-  sole: ["Sole", "Impianti", "Altri", "FV", "produce", "fermo"],
+  sole: ["Sole", "Impianti", "Altri", "FV", "oggi", "produce", "fermo"],
   batterie: ["Batterie", "Carica", "Scarica", "carica", "scarica", "a riposo", "piena alle {t}", "vuota alle {t}", "Piena alle", "Vuota alle", "tra {t}", "⚠ Batterie sbilanciate: scarto {n} punti"],
   rete: ["Immetto", "Prelevo", "immetto", "prelevo", "ferma", "consumo"],
   carichi: ["in funzione", "accesa", "spenta", "non disponibile"],
@@ -77,6 +82,11 @@ export function normalizeConfig(raw) {
     ui: { bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
+    solar_today: str(c.solar_today),
+    card1: {
+      title: str(obj(c.card1).title),
+      charts: list(obj(c.card1).charts, (x) => ({ entity: str(x.entity), period: pick(x.period, PERIODS), style: pick(x.style, CHART_KINDS), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : CHART_COLORS[0], invert: x.invert === true })),
+    },
     batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
     battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2),
       soc_method: bat.soc_method === "voltage" ? "voltage" : "soc", current: str(bat.current), full_v: num(bat.full_v, 55), full_a: num(bat.full_a, 12), v_empty: num(bat.v_empty, 48), v_full: num(bat.v_full, 55) },
@@ -107,6 +117,10 @@ export function computeModel(config, states, now) {
   const c = config;
   const solar = c.solar.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Impianto {n}", { n: i + 1 }), w: watts(states, x.entity) }));
   const solarTotal = sum(solar.map((x) => x.w));
+
+  const todayUnit = unit(states, c.solar_today);
+  const todayRaw = value(states, c.solar_today);
+  const solarToday = todayRaw === null || !unitFits("energy", todayUnit) ? null : todayRaw * ({ wh: 0.001, mwh: 1000 }[todayUnit] || 1);
 
   let grid = null;
   if (c.grid.power) {
@@ -173,7 +187,7 @@ export function computeModel(config, states, now) {
 
   return {
     indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Spia {n}", { n: i + 1 }), on: lit(states[x.entity]) })),
-    solar, solarTotal, grid, banks, battery, loads, pdc, heat,
+    solar, solarTotal, solarToday, grid, banks, battery, loads, pdc, heat,
     home: c.home.power ? { w: watts(states, c.home.power) } : null,
     alarm: c.status.alarm ? flag(states[c.status.alarm]) : undefined,
     cloud: c.status.cloud ? flag(states[c.status.cloud]) : undefined,
