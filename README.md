@@ -95,6 +95,16 @@ Copy the folder `custom_components/casa_energia` into the `custom_components` fo
 - **Update:** Home Assistant shows it under **Settings → Updates**; install it and restart.
 - **Removal:** remove the card, delete the integration in **Devices & services**, then uninstall it from its Marketplace page (**⋮ → Uninstall**) and restart.
 
+## Which sensor goes where
+
+| Field | Unit | Note |
+|---|---|---|
+| Solar arrays, grid, home usage, battery charging and discharging, chart | **W or kW** | current power («active power»), **not** energy in kWh |
+| Battery charge | **%** | |
+| Voltage | **V** | |
+| Remaining capacity | **Ah, Wh or kWh** | |
+| Tiles | any | shown with its own unit |
+
 ## Sensor signs
 
 | Sensor | Positive when |

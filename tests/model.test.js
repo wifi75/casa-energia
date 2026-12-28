@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration } from "../custom_components/casa_energia/frontend/model.js";
+import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits } from "../custom_components/casa_energia/frontend/model.js";
 
 const st = (v, unit = "W", extra = {}) => ({ state: String(v), attributes: { unit_of_measurement: unit, ...extra } });
 const NOW = new Date("2026-12-28T11:45:00Z").getTime();
@@ -114,4 +114,16 @@ test("spie personalizzate, voci automatiche nascondibili e ordine delle sezioni"
   assert.equal(c.status.hide.grid, true);
   const m = computeModel(c, { "cover.g": { state: "open", attributes: {} } }, 0);
   assert.deepEqual(m.indicators.map((x) => [x.name, x.on]), [["Garage", true]]);
+});
+
+test("un sensore di energia (kWh) non viene mai scambiato per potenza", () => {
+  const c = normalizeConfig({ home: { power: "sensor.e" }, solar: [{ entity: "sensor.e" }], grid: { power: "sensor.e" } });
+  const m = computeModel(c, { "sensor.e": { state: "12345", attributes: { unit_of_measurement: "kWh" } } }, 0);
+  assert.deepEqual([m.home.w, m.solar[0].w, m.grid.w], [null, null, null]);
+});
+
+test("ogni campo sa quale unità gli serve", () => {
+  assert.deepEqual(["home.power", "solar.0.entity", "batteries.1.charge", "chart.entity", "battery.soc", "grid.voltage", "batteries.0.remaining", "loads.0.power", "pdc.mode", "status.alarm"].map(fieldKind),
+    ["power", "power", "power", "power", "percent", "voltage", "capacity", "", "", ""]);
+  assert.deepEqual([unitFits("power", "kW"), unitFits("power", "kWh"), unitFits("power", ""), unitFits("capacity", "Ah"), unitFits("", "°C")], [true, false, true, true, true]);
 });

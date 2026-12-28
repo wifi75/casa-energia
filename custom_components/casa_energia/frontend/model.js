@@ -11,6 +11,16 @@ export const SECTIONS = [["values", "Valori sotto il disegno"], ["banks", "Barre
 const POWER_UNITS = ["", "w", "kw", "mw"];
 const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.map(([k]) => k)])].filter((k) => SECTIONS.some(([s]) => s === k));
 
+/* Che unità serve a ogni campo: la potenza di adesso (W) non è l'energia accumulata (kWh). */
+const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"] };
+export function fieldKind(path) {
+  if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity)$/.test(path)) return "power";
+  if (/(^|\.)soc$/.test(path)) return "percent";
+  if (/\.voltage$/.test(path)) return "voltage";
+  return /\.remaining$/.test(path) ? "capacity" : "";
+}
+export const unitFits = (kind, unit) => !kind || !unit || UNITS[kind].includes(String(unit).trim().toLowerCase());
+
 const IDLE = 20; // W: sotto, rete e batteria sono ferme
 const BALANCE = 10; // punti percentuali di scarto fra banchi
 
@@ -53,7 +63,7 @@ const value = (states, id) => (id && known(states[id]) ? num(states[id].state) :
 const unit = (states, id) => String((states[id] && states[id].attributes && states[id].attributes.unit_of_measurement) || "").trim().toLowerCase();
 const watts = (states, id) => {
   const v = value(states, id);
-  return v === null ? null : v * ({ kw: 1000, mw: 1000000 }[unit(states, id)] || 1);
+  return v === null || !unitFits("power", unit(states, id)) ? null : v * ({ kw: 1000, mw: 1000000 }[unit(states, id)] || 1);
 };
 const sum = (values) => (values.some((v) => v !== null) ? values.reduce((a, v) => a + (v || 0), 0) : null);
 const mean = (values) => { const v = values.filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };

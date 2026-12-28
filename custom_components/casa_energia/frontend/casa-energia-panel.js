@@ -1,7 +1,7 @@
 /* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
 import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
-import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower } from "./model.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
 import { addCard } from "./dashboard.js";
@@ -48,7 +48,7 @@ h4{font-size:15px;margin:26px 0 12px}
 .field label i{font-style:normal;font-weight:400;color:var(--mu);margin-left:6px}
 .in{width:100%;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 13px}
 .in:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
-.help{font-size:11.5px;color:var(--mu);margin-top:6px;line-height:1.45}
+.help{font-size:11.5px;color:var(--mu);margin-top:6px;line-height:1.45}.help b{color:var(--primary-text-color,#16202b)}.help .bad{color:#dc2626;font-weight:700}
 .pickw{position:relative}
 .list{position:absolute;left:0;right:0;top:48px;z-index:20;max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0f172a40;padding:6px}
 .list button{display:flex;width:100%;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
@@ -167,7 +167,11 @@ class CasaEnergiaPanel extends HTMLElement {
     return `<div class="field"><label>${label}${optional ? `<i>${tr("facoltativo")}</i>` : ""}</label>${inner}${help ? `<p class="help">${help}</p>` : ""}</div>`;
   }
   _entity(label, path, domains, help = "") {
-    return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(get(this._draft, path) || "")}" placeholder="${tr("Cerca per nome o entità…")}" autocomplete="off" aria-label="${label}"></div>`, help, true);
+    const kind = fieldKind(path), id = get(this._draft, path) || "";
+    const need = { power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
+    const unit = id && this._hass.states[id] ? this._hass.states[id].attributes.unit_of_measurement : "";
+    const wrong = unitFits(kind, unit) ? "" : `<span class="bad">${esc(tr("⚠ Questo sensore è in {u}: qui non va bene, il valore non viene mostrato.", { u: unit }))}</span>`;
+    return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(id)}" placeholder="${tr("Cerca per nome o entità…")}" autocomplete="off" aria-label="${label}"></div>`, [need ? `<b>${need}</b>` : "", help, wrong].filter(Boolean).join("<br>"), true);
   }
   _text(label, path, help = "", placeholder = "") {
     return this._field(label, `<input class="in" data-path="${path}" value="${esc(get(this._draft, path) ?? "")}" placeholder="${placeholder}" aria-label="${label}">`, help);
@@ -271,6 +275,7 @@ class CasaEnergiaPanel extends HTMLElement {
     const domains = input.dataset.pick.split(","), words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const found = Object.values(this._hass.states).filter((s) => domains.includes(s.entity_id.split(".")[0]))
       .map((s) => ({ s, name: s.attributes.friendly_name || s.entity_id, power: ["W", "kW"].includes(s.attributes.unit_of_measurement) }))
+      .filter((x) => unitFits(fieldKind(input.dataset.path), x.s.attributes.unit_of_measurement))
       .filter((x) => words.every((w) => `${x.name} ${x.s.entity_id}`.toLowerCase().includes(w)))
       .sort((a, b) => b.power - a.power || a.name.localeCompare(b.name)).slice(0, 40);
     const list = document.createElement("div");

@@ -95,6 +95,16 @@ Copia la cartella `custom_components/casa_energia` dentro la cartella `custom_co
 - **Aggiornamento:** Home Assistant lo segnala in **Impostazioni → Aggiornamenti**; installalo e riavvia.
 - **Rimozione:** togli la card, elimina l'integrazione in **Dispositivi e servizi**, poi disinstallala dalla sua pagina nel Marketplace (**⋮ → Disinstalla**) e riavvia.
 
+## Quale sensore mettere
+
+| Campo | Unità | Nota |
+|---|---|---|
+| Impianti solari, rete, consumo di casa, batterie in carica e scarica, grafico | **W o kW** | la potenza di adesso («potenza attiva»), **non** l'energia in kWh |
+| Carica delle batterie | **%** | |
+| Tensione | **V** | |
+| Capacità rimasta | **Ah, Wh o kWh** | |
+| Riquadri | qualsiasi | si vede con la sua unità |
+
 ## Segni dei sensori
 
 | Sensore | Positivo quando |
