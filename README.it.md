@@ -108,6 +108,8 @@ Copia la cartella `custom_components/casa_energia` dentro la cartella `custom_co
 | Campo | Unità | Nota |
 |---|---|---|
 | Impianti solari, rete, consumo di casa, batterie in carica e scarica, grafico | **W o kW** | la potenza di adesso («potenza attiva»), **non** l'energia in kWh |
+| Produzione di oggi (riquadro FV) | **kWh** | l'energia prodotta nella giornata, non la potenza |
+| Grafici di Card 1 | **W, kW o kWh** | per 7 e 30 giorni il sensore deve avere le statistiche; per prelievi e produzione è più preciso quello in kWh |
 | Carica delle batterie | **%** | |
 | Tensione | **V** | |
 | Capacità rimasta | **Ah, Wh o kWh** | |
@@ -133,7 +135,7 @@ La pagina di gestione è solo per gli amministratori. La configurazione salvata 
 ```bash
 npm test                 # calcoli e traduzioni
 python3 -m http.server   # poi http://localhost:8000/tools/demo.html: card con dati inventati, senza Home Assistant
-                         # (?vista=panel per la pagina di gestione, ?look=sezione o ?look=schema, ?lang=de)
+                         # (?vista=panel per la pagina di gestione, ?vista=card1 per Card 1, ?look=sezione o ?look=schema, ?lang=de)
 python3 tools/estrai_grafica.py <percorso>/kronoterm-schedule-card.js   # rigenera frontend/art.js
 ```
 

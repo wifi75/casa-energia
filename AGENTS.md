@@ -11,6 +11,10 @@ Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotov
 | `…/draw.js` | I tre disegni |
 | `…/dashboard.js` | Aggiunge la card a una plancia |
 | `…/casa-energia-card.js`, `…/casa-energia-panel.js` | Card e pagina di gestione |
+| `…/charts.js` | Riquadri dei grafici e scorrimento col dito, comuni alle due card |
+| `…/stats.js` | Barre per ore e giorni dalle statistiche di Home Assistant, senza DOM |
+| `…/casa-energia-card1.js` | Card 1: solo grafici |
+| `…/help.js` | Testi di «Novità» e «Cosa puoi fare» |
 | `…/art.js` | **Generato**: non modificarlo a mano |
 | `tools/` | Estrazione della grafica, prova in browser, sorgente dell'icona |
 | `tests/` | Test dei calcoli |

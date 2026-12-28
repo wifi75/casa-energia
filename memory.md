@@ -2,16 +2,18 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.0 (rilasciata), branch `main`
-- **Fatto per ultimo:** interfaccia in cinque lingue, README inglese e italiano; prima: pubblicazione nel repository pubblico, controlli HACS, hassfest e test superati; documentazione per riprendere il lavoro
+- **Aggiornato:** 2026-12-28, versione 0.1.13 (rilasciata), branch `main`
+- **Fatto per ultimo:** nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
+- **In uso:** installata sul Home Assistant di casa (almeno 0.1.12), Card 1 aggiunta alla plancia; nessun errore nel registro
 - **In corso:** niente di aperto nel codice
-- **Prossimo passo:** installare l'integrazione sul Home Assistant di casa (dopo copia della plancia e conferma), importare `privato/mia_config.json` e provarla
+- **Prossimo passo:** guardare a video il riquadro FV e i quattro grafici della Card 1 sulla plancia e correggere ciò che non torna
 - **Da verificare o in attesa:**
-  - la parte Python non è mai stata eseguita in un Home Assistant vero
-  - conferma dell'utente per l'installazione (richiede un riavvio)
-- **Per ripartire:** `npm test`; `python3 -m http.server` e `/tools/demo.html`
+  - resa dei grafici sull'impianto vero (le statistiche a 7 giorni rispondono; i 30 giorni non sono stati provati)
+  - scorrimento col dito su un telefono vero (provato solo in browser simulato)
+  - proposta aperta: il messaggio «Nessuna statistica per questo sensore» dovrebbe dire quale sensore e cosa scegliere
+- **Per ripartire:** `npm test`; `python3 -m http.server` e `/tools/demo.html` (`?vista=panel`, `?vista=card1`)
 
 ## Più avanti
 
 - Far rileggere le traduzioni francese, tedesca e spagnola a chi parla la lingua.
-- Richiesta di inserimento nel catalogo del Marketplace (serve una release).
+- Richiesta di inserimento nel catalogo del Marketplace.

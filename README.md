@@ -108,6 +108,8 @@ Copy the folder `custom_components/casa_energia` into the `custom_components` fo
 | Field | Unit | Note |
 |---|---|---|
 | Solar arrays, grid, home usage, battery charging and discharging, chart | **W or kW** | current power («active power»), **not** energy in kWh |
+| Today's production (PV box) | **kWh** | energy produced today, not power |
+| Card 1 charts | **W, kW or kWh** | 7 and 30 days need sensor statistics; for grid import and production a kWh sensor is more accurate |
 | Battery charge | **%** | |
 | Voltage | **V** | |
 | Remaining capacity | **Ah, Wh or kWh** | |
@@ -133,7 +135,7 @@ The settings page is for administrators only. The saved configuration applies to
 ```bash
 npm test                 # calculations and translations
 python3 -m http.server   # then http://localhost:8000/tools/demo.html: the card with made-up data, no Home Assistant
-                         # (?vista=panel for the settings page, ?look=sezione or ?look=schema, ?lang=de)
+                         # (?vista=panel for the settings page, ?vista=card1 for Card 1, ?look=sezione or ?look=schema, ?lang=de)
 python3 tools/estrai_grafica.py <path>/kronoterm-schedule-card.js   # regenerates frontend/art.js
 ```
 
