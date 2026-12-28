@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 - 2026-12-28
+
+- Il titolo del grafico si può cambiare.
+
 ## 0.1.7 - 2026-12-28
 
 - Casa 3D: con una sola batteria l'armadio è stretto, con una colonna sola.

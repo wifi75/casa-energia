@@ -207,6 +207,9 @@ export const CATALOG = {
   "Carica finita: tensione almeno (V)": ["Charge complete: voltage at least (V)", "Fin de charge : tension au moins (V)", "Ladeende: Spannung mindestens (V)", "Fin de carga: tensión mínima (V)"],
   "Carica finita: corrente sotto (A)": ["Charge complete: current below (A)", "Fin de charge : courant inférieur à (A)", "Ladeende: Strom unter (A)", "Fin de carga: corriente inferior a (A)"],
   "Serve un sensore di corrente in ampere (A).": ["Needs a current sensor in amperes (A).", "Il faut un capteur de courant en ampères (A).", "Benötigt wird ein Stromsensor in Ampere (A).", "Se necesita un sensor de corriente en amperios (A)."],
+  // titolo del grafico
+  "Titolo del grafico": ["Chart title", "Titre du graphique", "Titel des Diagramms", "Título del gráfico"],
+  "Se cambi sensore, scrivi qui cosa mostra.": ["If you change the sensor, write here what it shows.", "Si vous changez de capteur, indiquez ici ce qu'il montre.", "Wenn du den Sensor wechselst, schreibe hier, was er zeigt.", "Si cambias de sensor, escribe aquí qué muestra."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

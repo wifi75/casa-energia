@@ -310,7 +310,9 @@ class CasaEnergiaCard extends HTMLElement {
     }
     if (!use.data) return "";
     const zone = this._hass.config && this._hass.config.time_zone;
-    return useSection(use.data, c.chart.style, Math.max(260, Math.min(600, this.offsetWidth || 420)), zone, false).html;
+    let { html } = useSection(use.data, c.chart.style, Math.max(260, Math.min(600, this.offsetWidth || 420)), zone, false);
+    if (c.chart.title) html = html.replace(`${tr("Consumi ultime 24 ore")}</h3>`, () => `${esc(c.chart.title)}</h3>`);
+    return `<div data-go="aspetto" data-id="" data-field="chart.title">${html}</div>`;
   }
 
   /* ---------- tocchi ---------- */

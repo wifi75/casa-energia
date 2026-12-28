@@ -75,7 +75,7 @@ export function normalizeConfig(raw) {
     car: c.car !== false,
     panels: c.panels !== false,
     ui: { bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
-    chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity) },
+    chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
     battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2),
