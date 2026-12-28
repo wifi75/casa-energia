@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 - 2026-12-28
+
+- Casa 3D: con una sola batteria l'armadio è stretto, con una colonna sola.
+
 ## 0.1.6 - 2026-12-28
 
 - Corretta la scritta del pulsante **Gestisci sensori** nel riquadro della tavolozza.

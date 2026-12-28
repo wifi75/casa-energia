@@ -36,9 +36,9 @@ export const flow = (d, color, on, rev = false, w = 3) => {
     line(`class="ff${rev ? " rev" : ""}" stroke="${color}" stroke-width="${w}" stroke-dasharray="7 9"`);
 };
 
-/* Accumulo: un armadio piccolo con una colonna di 10 tacche per banco (al massimo tre). */
+/* Accumulo: un armadio piccolo con una colonna di 10 tacche per banco (al massimo tre); con un banco solo è stretto. */
 const cabinet = (m, levels, id) => {
-  const col = batColor(m), X = 135, y0 = 98, y1 = 152, H = 62, moving = m.battery.dir !== "idle";
+  const col = batColor(m), X = 135, n = levels.length, W = n > 1 ? 54 : 30, y0 = 125 - W / 2, y1 = 125 + W / 2, H = 62, moving = m.battery.dir !== "idle";
   const line = (a, b, c, w) => `<path d="M${a}L${b}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const face = (color, a, b, z0, z1, more = "") => poly(color, [P(X, a, z0), P(X, b, z0), P(X, b, z1), P(X, a, z1)], more);
   let g = poly("#000", [P(122, y1 + 5), P(X + 9, y1 + 5), P(X + 11, y0 - 3), P(122, y0)], 'opacity=".4" style="filter:blur(3px)"');
@@ -46,24 +46,25 @@ const cabinet = (m, levels, id) => {
   g += cube(123, X - 1, y0 + 2, y1 - 2, 0, 4, "#3a444e", "#1d242b", "#2b343d");
   g += cube(122, X, y0, y1, 4, H, "#f4f7f9", "#aab4bd", "#e3e8ec");
   g += cube(121, X + 1, y0 - 1, y1 + 1, H, H + 4, "#ffffff", "#b9c3cc", "#d5dce2");
-  for (let k = 0; k < 5; k++) g += line(P(124, y0 + 10 + k * 8, H + 4), P(132, y0 + 10 + k * 8, H + 4), "#9aa7b2", 1.4);
+  for (let k = 0; y0 + 10 + k * 8 < y1 - 7; k++) g += line(P(124, y0 + 10 + k * 8, H + 4), P(132, y0 + 10 + k * 8, H + 4), "#9aa7b2", 1.4);
   for (let k = 0; k < 7; k++) g += line(P(124, y1, 14 + k * 5), P(132, y1, 14 + k * 5), "#6f7d89", 1.2);
   /* spie e piccolo schermo */
   g += face("#151c23", y0 + 4, y1 - 4, H - 11, H - 3);
   [col, moving ? col : "#3a444e", "#3a444e"].forEach((c, i) => { const q = P(X, y0 + 8 + i * 5, H - 7); g += `<circle cx="${q[0]}" cy="${q[1]}" r="1.5" fill="${c}"/>`; });
-  g += face("#0c2a22", y0 + 26, y1 - 7, H - 10, H - 4);
+  if (n > 1) g += face("#0c2a22", y0 + 26, y1 - 7, H - 10, H - 4);
   /* vetro con i banchi; lampeggia la tacca che si sta caricando o scaricando */
   g += face("#10171e", y0 + 3, y1 - 3, 8, H - 13, 'stroke="#8d99a4" stroke-width="1"');
-  const n = levels.length, width = (48 - (n - 1) * 4) / n;
+  const width = (W - 6 - (n - 1) * 4) / n;
   levels.forEach((l, i) => {
-    const a = y0 + 3 + 3 + i * (width + 4), full = Math.round((l || 0) / 10);
+    const a = y0 + 6 + i * (width + 4), full = Math.round((l || 0) / 10);
     for (let k = 0; k < 10; k++) {
       const z = 10 + k * 3.8, on = k < full, next = moving && k === (discharging(m) ? full - 1 : full);
       g += face(on || next ? col : "#28323c", a, a + width, z, z + 2.7, next ? 'class="blink"' : on ? `style="filter:drop-shadow(0 0 2px ${col})"` : "");
     }
   });
   /* riflesso sul vetro e maniglia */
-  g += poly("#fff", [P(X, y0 + 6, H - 14), P(X, y0 + 15, H - 14), P(X, y0 + 34, 9), P(X, y0 + 25, 9)], 'opacity=".09"');
+  const sh = (v) => y0 + (v * W) / 54;
+  g += poly("#fff", [P(X, sh(6), H - 14), P(X, sh(15), H - 14), P(X, sh(34), 9), P(X, sh(25), 9)], 'opacity=".09"');
   g += line(P(X, y1 - 1.5, 22), P(X, y1 - 1.5, 36), "#7d8a95", 1.8);
   const o = P(130, 140, 0), t = P(128, 135, H * 0.575 + 12);
   const label = m.battery.soc === null ? "–" : `${moving ? (discharging(m) ? "▼ " : "▲ ") : ""}${Math.round(m.battery.soc)}%`;
