@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Casa Energia",
+        "description": "Fügt die Energiekarte und ihre Einstellungsseite hinzu. Die Sensoren werden auf der Seite Casa Energia in der Seitenleiste ausgewählt."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits eingerichtet."
+    }
+  }
+}

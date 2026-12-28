@@ -2,10 +2,11 @@
 <style>body{margin:0;background:#070b10;font-family:system-ui}#c{width:420px;padding:10px}ha-card{display:block}</style>
 <div id="c"></div>
 <script type="module">
-// ?vista=card|panel&look=casa|sezione|schema&caso=giorno|notte|vuoto  (dati inventati)
+// ?vista=card|panel&look=casa|sezione|schema&caso=giorno|notte|vuoto&lang=it|en|fr|de|es  (dati inventati)
 import "../custom_components/casa_energia/frontend/casa-energia-panel.js";
 import { normalizeConfig } from "../custom_components/casa_energia/frontend/model.js";
-const q = new URLSearchParams(location.search), night = q.get("caso") === "notte";
+const q = new URLSearchParams(location.search), night = q.get("caso") === "notte", lang = q.get("lang") || "it", it = lang === "it";
+const N = it ? { a: "Impianto A", b: "Impianto B", pdc: "PDC", prese: "Prese", lav: "Lavatrice", asc: "Asciugatrice", auto: "Auto" } : { a: "Array A", b: "Array B", pdc: "Heat pump", prese: "Sockets", lav: "Washer", asc: "Dryer", auto: "Car" };
 const s = (state, unit = "W", friendly_name) => ({ state: String(state), attributes: { unit_of_measurement: unit, friendly_name } });
 const states = {};
 const add = (id, v, unit, name) => { states[id] = { entity_id: id, ...s(v, unit, name) }; };
@@ -18,17 +19,17 @@ add("sensor.prese", 610, "W", "Prese"); add("sensor.lav", night ? 0 : 480, "W", 
 add("sensor.auto", 0, "W", "Auto potenza"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
 let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   look: q.get("look") || "casa", chart: { show: true },
-  solar: [{ name: "Impianto A", entity: "sensor.fv_a" }, { name: "Impianto B", entity: "sensor.fv_b" }],
+  solar: [{ name: N.a, entity: "sensor.fv_a" }, { name: N.b, entity: "sensor.fv_b" }],
   batteries: [{ soc: "sensor.b1" }, { soc: "sensor.b2" }],
   battery: { power: "sensor.bat", voltage: "sensor.bat_v", capacity_kwh: 30.72 },
   grid: { power: "sensor.rete", voltage: "sensor.rete_v" }, home: { power: "sensor.casa" },
-  loads: [["PDC", "pdc", "sensor.pdc"], ["Prese", "plug", "sensor.prese"], ["Lavatrice", "wash", "sensor.lav", "switch.lav"], ["Asciugatrice", "dry", "sensor.asc", "switch.asc"], ["Auto", "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
+  loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
   sky: night ? "night" : "day",
 });
 const listeners = [];
 window.calls = [];
 const hass = {
-  states, user: { is_admin: true }, config: { time_zone: "Europe/Rome" },
+  states, language: lang, user: { is_admin: true }, config: { time_zone: "Europe/Rome" },
   connection: { subscribeMessage: async (fn) => { listeners.push(fn); fn({ config }); return () => {}; } },
   callWS: async (m) => {
     window.calls.push(m);

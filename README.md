@@ -1,75 +1,113 @@
 # Casa Energia
 
+**English** · [Italiano](README.it.md)
+
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![HACS](https://img.shields.io/badge/HACS-integrazione%20personalizzata-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![HACS](https://img.shields.io/badge/HACS-custom%20integration-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
 [![JavaScript](https://img.shields.io/badge/Card-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
-[![Python](https://img.shields.io/badge/Integrazione-Python-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![Licenza](https://img.shields.io/badge/Licenza-MIT-green)](LICENSE)
-[![Controlli](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml/badge.svg)](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml)
-[![Ultimo commit](https://img.shields.io/github/last-commit/wifi75/casa-energia)](https://github.com/wifi75/casa-energia/commits/main)
-[![Segnalazioni](https://img.shields.io/github/issues/wifi75/casa-energia)](https://github.com/wifi75/casa-energia/issues)
-[![Mantenuto](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](https://github.com/wifi75/casa-energia/commits/main)
+[![Python](https://img.shields.io/badge/Integration-Python-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Checks](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml/badge.svg)](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml)
+[![Last commit](https://img.shields.io/github/last-commit/wifi75/casa-energia?label=Last%20commit)](https://github.com/wifi75/casa-energia/commits/main)
+[![Issues](https://img.shields.io/github/issues/wifi75/casa-energia?label=Issues)](https://github.com/wifi75/casa-energia/issues)
+[![Maintained](https://img.shields.io/badge/Maintained-yes%20(2026)-brightgreen)](https://github.com/wifi75/casa-energia/commits/main)
 
-Fotovoltaico, batterie, rete e consumi di casa in una card animata per Home Assistant, con una pagina di gestione per scegliere i sensori.
+Solar, batteries, grid and household usage in an animated card for Home Assistant, with a settings page where you pick your own sensors.
 
-*English: an animated Home Assistant card for solar, battery, grid and household loads, with a sidebar settings page. The interface is currently in Italian only.*
+The interface is available in **English, Italian, French, German and Spanish**, following your Home Assistant profile language.
 
-| Casa 3D | Casa in sezione | Schema impianto |
+| 3D house | Cutaway house | System diagram |
 |---|---|---|
-| ![Casa 3D](docs/immagini/casa-3d.png) | ![Casa in sezione](docs/immagini/sezione.png) | ![Schema impianto](docs/immagini/schema.png) |
+| ![3D house](docs/immagini/en/3d-house.png) | ![Cutaway house](docs/immagini/en/cutaway.png) | ![System diagram](docs/immagini/en/diagram.png) |
 
-*Le immagini usano dati inventati.*
+*Screenshots use made-up data.*
 
-## Cosa fa
+## Features
 
-- Tre stili di disegno, scelti dal pulsante tavolozza sulla card.
-- Grafico dei consumi delle ultime 24 ore (curva, barre o striscia), spento finché non lo abiliti.
-- Riquadri per **qualsiasi sensore** (potenza, temperatura, litri, porte…), raggruppati in sezioni con il titolo che vuoi.
-- Nomi, icone e colori modificabili; spie personalizzate nella barra di stato; sezioni della card da nascondere e riordinare.
-- Carichi e prese con consumo e, se indichi un interruttore, acceso/spento con conferma.
-- **Tutti i sensori sono facoltativi**: quello che non configuri non compare.
-- Pagina di gestione nel menu laterale, con ricerca delle entità e anteprima dal vivo.
+- Three drawing styles, chosen from the palette button on the card.
+- A tile for **any sensor** (power, temperature, litres, doors…), grouped into sections with the titles you like.
+- Optional on/off switch on each tile, with confirmation.
+- Custom indicators in the status bar; card sections can be hidden and reordered; names, icons and colours are editable.
+- 24-hour usage chart (curve, bars or strip), off until you enable it.
+- **Every sensor is optional**: what you do not configure does not appear.
+- Settings page in the sidebar, with entity search and live preview.
 
-![Pagina di gestione](docs/immagini/gestione.png)
+![Settings page](docs/immagini/en/settings.png)
 
-## Installazione
+## Installation
 
-Richiede Home Assistant 2026.3 o successivo.
+You need **Home Assistant 2026.3 or later** and [HACS](https://hacs.xyz/docs/use/) already installed.
 
-1. In HACS apri il menu, **Archivi digitali personalizzati**, incolla l'indirizzo di questo repository e scegli **Integrazione**.
-2. Scarica **Casa Energia** e riavvia Home Assistant.
-3. In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** cerca **Casa Energia**.
-4. Apri **Casa Energia** nel menu laterale, scegli i sensori e premi **Salva**.
-5. Nella plancia aggiungi la card **Casa Energia**:
+Casa Energia is **not in the default HACS list**, so you add it once as a custom repository.
+
+### 1. Add the repository to HACS
+
+The quick way:
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wifi75&repository=casa-energia&category=integration)
+
+Or by hand:
+
+1. Open **HACS** in the sidebar.
+2. Top right, open the **⋮** menu and choose **Custom repositories**.
+3. Repository: `https://github.com/wifi75/casa-energia` — Type: **Integration** — press **Add**.
+
+### 2. Download and restart
+
+1. In HACS search for **Casa Energia**, open it and press **Download**.
+2. Restart Home Assistant (**Settings → System → Restart**).
+
+### 3. Add the integration
+
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=casa_energia)
+
+Or **Settings → Devices & services → Add integration**, then search for **Casa Energia**.
+
+### 4. Choose your sensors
+
+Open **Casa Energia** in the sidebar (administrators only), pick your sensors and press **Save**.
+
+### 5. Add the card
+
+In your dashboard: **Edit → Add card → Casa Energia**. Or in YAML:
 
 ```yaml
 type: custom:casa-energia-card
 ```
 
-Non serve modificare `configuration.yaml`.
+No changes to `configuration.yaml` are needed. If the card is not listed, reload the page (Ctrl+F5) or restart the app.
 
-## Segni dei sensori
+### Without HACS
 
-| Sensore | Positivo quando |
+Copy the folder `custom_components/casa_energia` into the `custom_components` folder of your Home Assistant configuration, restart, then continue from step 3.
+
+### Update and removal
+
+- **Update:** open Casa Energia in HACS, download the new version and restart.
+- **Removal:** remove the card, delete the integration in **Devices & services**, remove it from HACS and restart.
+
+## Sensor signs
+
+| Sensor | Positive when |
 |---|---|
-| Potenza di rete | si preleva |
-| Potenza batterie | si scarica |
+| Grid power | importing |
+| Battery power | discharging |
 
-Se i tuoi sono al contrario, attiva l'inversione nella pagina di gestione.
+If yours are the other way round, turn on the inversion in the settings page.
 
-## Chi può fare cosa
+## Who can do what
 
-La pagina di gestione è solo per gli amministratori. La configurazione salvata vale per tutti; le scelte di aspetto fatte da un utente non amministratore restano sul suo dispositivo.
+The settings page is for administrators only. The saved configuration applies to everyone; appearance choices made by a non-administrator stay on their device.
 
-## Sviluppo
+## Development
 
 ```bash
-npm test                 # calcoli
-python3 -m http.server   # poi http://localhost:8000/tools/demo.html: card con dati inventati, senza Home Assistant
-                         # (?vista=panel per la pagina di gestione, ?look=sezione o ?look=schema)
-python3 tools/estrai_grafica.py <percorso>/kronoterm-schedule-card.js   # rigenera frontend/art.js
+npm test                 # calculations and translations
+python3 -m http.server   # then http://localhost:8000/tools/demo.html: the card with made-up data, no Home Assistant
+                         # (?vista=panel for the settings page, ?look=sezione or ?look=schema, ?lang=de)
+python3 tools/estrai_grafica.py <path>/kronoterm-schedule-card.js   # regenerates frontend/art.js
 ```
 
-## Crediti e licenza
+## Credits and licence
 
-Licenza MIT. I disegni della casa derivano dalla card di [Kronoterm](LICENSE) (Frelih, Tiziano Cassone).
+MIT licence. The house drawings derive from the [Kronoterm](LICENSE) card (Frelih, Tiziano Cassone).

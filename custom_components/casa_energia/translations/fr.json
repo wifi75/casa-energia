@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Casa Energia",
+        "description": "Ajoute la carte énergie et sa page de réglages. Choisissez vos capteurs sur la page Casa Energia du menu latéral."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Déjà configurée."
+    }
+  }
+}

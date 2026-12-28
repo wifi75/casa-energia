@@ -104,7 +104,7 @@ test("un riquadro mostra qualsiasi sensore con la sua unità", () => {
   const s = (state, u) => ({ state, attributes: { unit_of_measurement: u } });
   const [t, p, f] = computeModel(c, { "sensor.t": s("48.5", "°C"), "binary_sensor.p": s("on"), "sensor.f": s("1.2", "kW") }, 0).loads;
   assert.deepEqual([t.group, t.text, t.w, t.active], ["Temperature", { n: "48,5", u: "°C" }, null, false]);
-  assert.deepEqual([p.text, p.active], [{ n: "On", u: "" }, true]);
+  assert.deepEqual([p.text, p.active], [{ n: "Acceso", u: "" }, true]);
   assert.deepEqual([f.text, f.w, f.active], [null, 1200, true]);
 });
 

@@ -1,5 +1,6 @@
 /* Calcoli della card: nessun DOM, provabili con node. Convenzioni (invert le scambia):
    rete > 0 = prelievo, batteria > 0 = scarica. Ogni elemento è facoltativo. */
+import { tr, dec } from "./i18n.js";
 export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["schema", "Schema impianto"]];
 export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
 export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
@@ -59,7 +60,7 @@ const mean = (values) => { const v = values.filter((x) => x !== null); return v.
 
 export function computeModel(config, states, now) {
   const c = config;
-  const solar = c.solar.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || `Impianto ${i + 1}`, w: watts(states, x.entity) }));
+  const solar = c.solar.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Impianto {n}", { n: i + 1 }), w: watts(states, x.entity) }));
   const solarTotal = sum(solar.map((x) => x.w));
 
   let grid = null;
@@ -74,7 +75,7 @@ export function computeModel(config, states, now) {
   const banks = c.batteries.filter((x) => x.show && (x.soc || x.charge || x.discharge || x.remaining)).map((x, i) => {
     const rem = value(states, x.remaining), u = unit(states, x.remaining);
     return {
-      ...x, name: x.name || `Batteria ${i + 1}`,
+      ...x, name: x.name || tr("Batteria {n}", { n: i + 1 }),
       level: scale(value(states, x.soc)), raw: value(states, x.soc),
       kwh: rem === null ? null : u === "ah" ? (rem * b.nominal_v) / 1000 : u === "wh" ? rem / 1000 : rem,
       in: watts(states, x.charge), out: watts(states, x.discharge),
@@ -109,7 +110,7 @@ export function computeModel(config, states, now) {
     const text = isPower ? null : reading(s);
     const sw = x.switch ? states[x.switch] : null;
     const on = x.switch ? (known(sw) ? sw.state === "on" : null) : null;
-    return { ...x, name: x.name || KINDS.find(([k]) => k === x.kind)[1], w, on, text, active: w !== null ? w > x.threshold : on === true || (!x.switch && lit(s)) };
+    return { ...x, name: x.name || tr(KINDS.find(([k]) => k === x.kind)[1]), w, on, text, active: w !== null ? w > x.threshold : on === true || (!x.switch && lit(s)) };
   });
 
   const modeState = c.pdc.mode && known(states[c.pdc.mode]) ? states[c.pdc.mode].state : "";
@@ -117,7 +118,7 @@ export function computeModel(config, states, now) {
   const heat = !pdc || !pdc.active ? "standby" : ["dhw", "thermal_disinfection"].includes(modeState) ? "dhw" : "heating";
 
   return {
-    indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || `Spia ${i + 1}`, on: lit(states[x.entity]) })),
+    indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Spia {n}", { n: i + 1 }), on: lit(states[x.entity]) })),
     solar, solarTotal, grid, banks, battery, loads, pdc, heat,
     home: c.home.power ? { w: watts(states, c.home.power) } : null,
     alarm: c.status.alarm ? flag(states[c.status.alarm]) : undefined,
@@ -129,20 +130,20 @@ const lit = (s) => known(s) && (["on", "open", "home", "playing", "heating", "co
 function reading(s) {
   if (!known(s)) return { n: "–", u: "" };
   const v = num(s.state);
-  if (v === null) return { n: { on: "On", off: "Off", open: "Aperto", closed: "Chiuso" }[s.state] || s.state, u: "" };
-  return { n: String(Math.round(v * 10) / 10).replace(".", ","), u: String((s.attributes && s.attributes.unit_of_measurement) || "") };
+  if (v === null) return { n: ({ on: tr("Acceso"), off: tr("Spento"), open: tr("Aperto"), closed: tr("Chiuso") })[s.state] || s.state, u: "" };
+  return { n: dec(Math.round(v * 10) / 10), u: String((s.attributes && s.attributes.unit_of_measurement) || "") };
 }
 const flag = (s) => (known(s) ? ["on", "warning", "error", "alarm"].includes(s.state) : null);
 
 export function fmtPower(w) {
   if (w === null || w === undefined || !Number.isFinite(w)) return { n: "–", u: "" };
   const a = Math.abs(w);
-  return a < 1000 ? { n: String(Math.round(a)), u: "W" } : { n: (a / 1000).toFixed(2).replace(".", ","), u: "kW" };
+  return a < 1000 ? { n: String(Math.round(a)), u: "W" } : { n: dec((a / 1000).toFixed(2)), u: "kW" };
 }
-export const fmtNum = (v, d = 1) => (v === null || v === undefined ? "–" : v.toFixed(d).replace(".", ","));
+export const fmtNum = (v, d = 1) => (v === null || v === undefined ? "–" : dec(v.toFixed(d)));
 export function duration(h) {
   if (h === null) return "";
-  if (h >= 48) return `${Math.round(h / 24)} giorni`;
+  if (h >= 48) return tr("{n} giorni", { n: Math.round(h / 24) });
   const min = Math.round(h * 60);
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }

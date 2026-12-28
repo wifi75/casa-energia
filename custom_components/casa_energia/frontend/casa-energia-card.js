@@ -1,6 +1,7 @@
 import { BASE_STYLE, useData, useSection, esc, nowMinutes } from "./art.js";
 import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration } from "./model.js";
 import { drawScene, icon } from "./draw.js";
+import { tr, setLang, langOf } from "./i18n.js";
 import { watchConfig, saveConfig } from "./store.js";
 
 const LOCAL = "casa-energia:aspetto"; // scelte di chi non è amministratore: solo su questo dispositivo
@@ -67,6 +68,8 @@ class CasaEnergiaCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    const lang = setLang(langOf(hass));
+    if (lang !== this._lang) { this._lang = lang; this._key = null; this._seen = null; this._use = null; }
     if (!this._unwatch) this._unwatch = watchConfig(hass, (config, error) => { this._config = config; this._error = error; this._key = this._key == null ? null : ""; this._render(true); });
     this._render();
   }
@@ -98,7 +101,7 @@ class CasaEnergiaCard extends HTMLElement {
     if (!this._hass) return;
     const c = this._effective();
     if (!c) {
-      this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty">${this._error ? `Casa Energia: ${esc(this._error)}` : "Carico la configurazione…"}</div></ha-card>`;
+      this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty">${this._error ? `Casa Energia: ${esc(tr(this._error))}` : tr("Carico la configurazione…")}</div></ha-card>`;
       this._key = null;
       return;
     }
@@ -112,7 +115,7 @@ class CasaEnergiaCard extends HTMLElement {
 
     if (!m.solar.length && !m.battery && !m.grid && !m.loads.length && !m.home && !m.indicators.length) {
       const admin = this._hass.user && this._hass.user.is_admin;
-      this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty"><h2>Casa Energia</h2><p>Non è ancora configurato nessun sensore.</p>${admin ? '<button type="button" data-act="manage">Gestisci sensori</button>' : "<p>Chiedi a un amministratore di configurarla.</p>"}</div></ha-card>`;
+      this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty"><h2>Casa Energia</h2><p>${tr("Non è ancora configurato nessun sensore.")}</p>${admin ? '<button type="button" data-act="manage">' + tr("Gestisci sensori") + "</button>" : `<p>${tr("Chiedi a un amministratore di configurarla.")}</p>`}</div></ha-card>`;
       this._key = null;
       return;
     }
@@ -147,7 +150,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _build() {
-    this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card class="quick"><div class="scn stage"><div class="scene"><div class="in"><div data-p="scene"></div><div data-p="pv"></div><div data-p="over"></div></div><div class="top"><div class="hd"><span class="box">${icon("generic")}</span><div data-p="title"></div><div class="clk" data-p="clk"></div></div><div class="bar" data-p="bar"></div></div></div><div data-p="below"></div><div data-p="banks"></div><div data-p="loads"></div><div data-p="chart"></div></div><button type="button" class="pal" data-act="palette" aria-label="Cambia aspetto">${icon("palette")}</button><div class="pop" role="dialog" hidden></div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card class="quick"><div class="scn stage"><div class="scene"><div class="in"><div data-p="scene"></div><div data-p="pv"></div><div data-p="over"></div></div><div class="top"><div class="hd"><span class="box">${icon("generic")}</span><div data-p="title"></div><div class="clk" data-p="clk"></div></div><div class="bar" data-p="bar"></div></div></div><div data-p="below"></div><div data-p="banks"></div><div data-p="loads"></div><div data-p="chart"></div></div><button type="button" class="pal" data-act="palette" aria-label="${tr("Cambia aspetto")}">${icon("palette")}</button><div class="pop" role="dialog" hidden></div></ha-card>`;
     /* nello schema l'intestazione sta sopra il disegno, non dentro */
     if (this._c.look === "schema") this.shadowRoot.querySelector(".top").style.position = "static", this.shadowRoot.querySelector(".scene").prepend(this.shadowRoot.querySelector(".top"));
   }
@@ -179,35 +182,35 @@ class CasaEnergiaCard extends HTMLElement {
     const b = m.battery, sunny = m.solarTotal > 30;
     const fromGrid = m.grid && m.grid.dir === "import" && m.grid.w > 150;
     let title = "Casa Energia", color = "#a7b2be";
-    if (sunny && !fromGrid && !(b && b.dir === "discharge")) [title, color] = ["Tutto dal sole", "#4ade80"];
-    else if (b && b.dir === "discharge" && !fromGrid) [title, color] = ["Si va a batteria", "#fbbf24"];
-    else if (fromGrid) [title, color] = [sunny ? "Sole e rete" : "Si preleva dalla rete", "#818cf8"];
+    if (sunny && !fromGrid && !(b && b.dir === "discharge")) [title, color] = [tr("Tutto dal sole"), "#4ade80"];
+    else if (b && b.dir === "discharge" && !fromGrid) [title, color] = [tr("Si va a batteria"), "#fbbf24"];
+    else if (fromGrid) [title, color] = [sunny ? tr("Sole e rete") : tr("Si preleva dalla rete"), "#818cf8"];
     const out = m.grid && m.grid.dir === "export" ? fmtPower(m.grid.w) : null;
     let sub = "";
-    if (b && b.dir === "charge") sub = `la batteria si carica${out ? ` e avanzano ${out.n} ${out.u}` : ""}`;
-    else if (b && b.dir === "discharge" && b.hours !== null) sub = `autonomia ${duration(b.hours)}`;
-    else if (out) sub = `avanzano ${out.n} ${out.u}`;
-    else if (m.pdc && m.pdc.active) sub = m.heat === "dhw" ? "la pompa di calore scalda l'acqua" : "la pompa di calore è in funzione";
+    if (b && b.dir === "charge") sub = out ? tr("la batteria si carica e avanzano {p}", { p: `${out.n} ${out.u}` }) : tr("la batteria si carica");
+    else if (b && b.dir === "discharge" && b.hours !== null) sub = tr("autonomia {t}", { t: duration(b.hours) });
+    else if (out) sub = tr("avanzano {p}", { p: `${out.n} ${out.u}` });
+    else if (m.pdc && m.pdc.active) sub = m.heat === "dhw" ? tr("la pompa di calore scalda l'acqua") : tr("la pompa di calore è in funzione");
     return { title, sub, color };
   }
 
   _parts(c, m, now) {
     const h = this._headline(m), b = m.battery, g = m.grid;
     const zone = this._hass.config && this._hass.config.time_zone;
-    const hm = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: zone });
+    const hm = (t) => new Date(t).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone });
     const bar = [
-      m.solar.length && !c.status.hide.sun && ["sun", "Sole", "#ffd166", m.solarTotal > 30],
-      b && !c.status.hide.bat && ["bat", { charge: "Carica", discharge: "Scarica", idle: esc(c.battery.name || "Batteria") }[b.dir], b.dir === "discharge" ? "#fbbf24" : "#4ade80", b.dir !== "idle"],
-      g && !c.status.hide.grid && ["grid", { export: "Immetto", import: "Prelevo", idle: esc(c.grid.name || "Rete") }[g.dir], "#818cf8", g.dir !== "idle"],
+      m.solar.length && !c.status.hide.sun && ["sun", tr("Sole"), "#ffd166", m.solarTotal > 30],
+      b && !c.status.hide.bat && ["bat", { charge: tr("Carica"), discharge: tr("Scarica"), idle: esc(c.battery.name || tr("Batteria")) }[b.dir], b.dir === "discharge" ? "#fbbf24" : "#4ade80", b.dir !== "idle"],
+      g && !c.status.hide.grid && ["grid", { export: tr("Immetto"), import: tr("Prelevo"), idle: esc(c.grid.name || tr("Rete")) }[g.dir], "#818cf8", g.dir !== "idle"],
       m.pdc && !c.status.hide.pdc && ["pdc", esc(m.pdc.name), "#ff8a3c", m.pdc.active],
-      m.alarm !== undefined && ["alarm", "Allarmi", "#f87171", m.alarm === true],
-      m.cloud !== undefined && ["cloud", "Cloud", "#4ade80", m.cloud === true],
+      m.alarm !== undefined && ["alarm", tr("Allarmi"), "#f87171", m.alarm === true],
+      m.cloud !== undefined && ["cloud", tr("Cloud"), "#4ade80", m.cloud === true],
       ...m.indicators.map((x) => [x.icon || "generic", esc(x.name), x.color, x.on, x.entity]),
     ].filter(Boolean).map(([i, l, col, on, entity]) => `<div class="${on ? "on" : ""}" data-e="${esc(entity || "")}" style="--c:${col}">${icon(i)}${l}</div>`).join("");
 
-    const gridSub = g ? [{ export: "immetto", import: "prelevo", idle: "ferma" }[g.dir], g.v === null ? "" : `${fmtNum(g.v)} V`].filter(Boolean).join(" · ") : "";
-    const batSub = b ? (b.dir === "idle" ? "a riposo" : `${b.dir === "charge" ? "carica" : "scarica"} ${fmtPower(b.w).n} ${fmtPower(b.w).u}`) : "";
-    const batTime = b && b.until !== null ? (b.until - now < 86400000 ? `${b.dir === "charge" ? "piena" : "vuota"} alle ${hm(b.until)}` : duration(b.hours)) : "";
+    const gridSub = g ? [{ export: tr("immetto"), import: tr("prelevo"), idle: tr("ferma") }[g.dir], g.v === null ? "" : `${fmtNum(g.v)} V`].filter(Boolean).join(" · ") : "";
+    const batSub = b ? (b.dir === "idle" ? tr("a riposo") : `${b.dir === "charge" ? tr("carica") : tr("scarica")} ${fmtPower(b.w).n} ${fmtPower(b.w).u}`) : "";
+    const batTime = b && b.until !== null ? (b.until - now < 86400000 ? tr(b.dir === "charge" ? "piena alle {t}" : "vuota alle {t}", { t: hm(b.until) }) : duration(b.hours)) : "";
     const soc = b && b.soc !== null ? { n: String(Math.round(b.soc)), u: "%" } : b ? fmtPower(b.w) : null;
     const solarLines = m.solar.length > 1 ? m.solar.slice(0, 4).map((s) => `<span class="line" data-e="${esc(s.entity)}">${esc(s.name)} ${fmtPower(s.w).n} ${fmtPower(s.w).u}</span>`).join("") : "";
 
@@ -215,19 +218,19 @@ class CasaEnergiaCard extends HTMLElement {
     const box = (at, col, ic, label, inner, entity) => `<div class="v ${at}" data-e="${esc(entity)}" style="--c:${col}"><small>${icon(ic)}${label}</small>${inner}</div>`;
     const span = (...l) => l.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     if (c.look === "casa") {
-      if (m.solar.length) over += box("t a", "#ffd166", "sun", m.solar.length > 1 ? "Impianti" : esc(m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity);
-      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || "Batterie"), bold(soc) + span(batSub, batTime), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power);
-      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || "Rete"), bold(fmtPower(g.w)) + span(gridSub), c.grid.power);
-      if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || "Casa"), bold(fmtPower(m.home.w)), c.home.power);
+      if (m.solar.length) over += box("t a", "#ffd166", "sun", m.solar.length > 1 ? tr("Impianti") : esc(m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity);
+      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || tr("Batterie")), bold(soc) + span(batSub, batTime), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power);
+      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || tr("Rete")), bold(fmtPower(g.w)) + span(gridSub), c.grid.power);
+      if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || tr("Casa")), bold(fmtPower(m.home.w)), c.home.power);
     } else if (c.look === "sezione") {
       const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, ...sub]) => `<div data-e="${esc(entity)}" style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
       const top = m.solar.slice(0, 2).map((s) => ["sun", s.name, "#ffd166", fmtPower(s.w), s.entity]);
-      if (m.solar.length > 2) top[1] = ["sun", "Altri", "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), ""];
-      if (m.home) top.push(["home", c.home.name || "Casa", "#fb923c", fmtPower(m.home.w), c.home.power]);
+      if (m.solar.length > 2) top[1] = ["sun", tr("Altri"), "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), ""];
+      if (m.home) top.push(["home", c.home.name || tr("Casa"), "#fb923c", fmtPower(m.home.w), c.home.power]);
       const low = [];
-      if (g) low.push(["grid", c.grid.name || "Rete", "#818cf8", fmtPower(g.w), c.grid.power, gridSub]);
-      if (b) low.push(["bat", c.battery.name || "Batterie", "#4ade80", soc, c.battery.soc || c.battery.power, batSub, b.v === null ? "" : `${fmtNum(b.v)} V`]);
-      if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? "Piena alle" : "Vuota alle", "#4ade80", { n: hm(b.until), u: "" }, "", `tra ${duration(b.hours)}`]);
+      if (g) low.push(["grid", c.grid.name || tr("Rete"), "#818cf8", fmtPower(g.w), c.grid.power, gridSub]);
+      if (b) low.push(["bat", c.battery.name || tr("Batterie"), "#4ade80", soc, c.battery.soc || c.battery.power, batSub, b.v === null ? "" : `${fmtNum(b.v)} V`]);
+      if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? tr("Piena alle") : tr("Vuota alle"), "#4ade80", { n: hm(b.until), u: "" }, "", tr("tra {t}", { t: duration(b.hours) })]);
       below = kv(top) + kv(low);
     }
     if (c.look !== "schema" && c.panels && m.solarTotal > 30) {
@@ -237,19 +240,19 @@ class CasaEnergiaCard extends HTMLElement {
 
     let banks = "";
     if (m.banks.length) {
-      banks = `<div class="sec ${b.dir === "discharge" ? "dis" : ""}"><div class="bk">${m.banks.map((x) => `<div data-e="${esc(x.soc || x.charge)}"><p><span>${esc(x.name)}</span><span>${x.kwh === null ? "" : `${fmtNum(x.kwh)} kWh`}</span></p><div class="tr"><i style="width:${x.level || 0}%"></i><b>${x.level === null ? "–" : `${Math.round(x.level)}%`}</b></div></div>`).join("")}</div>${b.unbalanced ? `<div class="alert">⚠ Batterie sbilanciate: scarto ${Math.round(b.spread)} punti</div>` : ""}</div>`;
+      banks = `<div class="sec ${b.dir === "discharge" ? "dis" : ""}"><div class="bk">${m.banks.map((x) => `<div data-e="${esc(x.soc || x.charge)}"><p><span>${esc(x.name)}</span><span>${x.kwh === null ? "" : `${fmtNum(x.kwh)} kWh`}</span></p><div class="tr"><i style="width:${x.level || 0}%"></i><b>${x.level === null ? "–" : `${Math.round(x.level)}%`}</b></div></div>`).join("")}</div>${b.unbalanced ? `<div class="alert">${tr("⚠ Batterie sbilanciate: scarto {n} punti", { n: Math.round(b.spread) })}</div>` : ""}</div>`;
     }
 
     const tile = (l, i) => {
       const off = l.switch && l.on === false;
-      const note = l.switch ? (l.on === null ? "non disponibile" : off ? "spenta" : l.active && l.w !== null ? "in funzione" : "accesa") : l.kind === "pdc" && l.active ? (m.heat === "dhw" ? "acqua calda" : "riscaldamento") : "";
+      const note = l.switch ? (l.on === null ? tr("non disponibile") : off ? tr("spenta") : l.active && l.w !== null ? tr("in funzione") : tr("accesa")) : l.kind === "pdc" && l.active ? (m.heat === "dhw" ? tr("acqua calda") : tr("riscaldamento")) : "";
       const p = l.text || (l.w === null ? { n: l.on ? "On" : "Off", u: "" } : fmtPower(l.w));
       return `<div class="${l.active || l.text ? "on" : ""}" data-e="${esc(l.power || l.switch)}" style="--c:${l.color}">${icon(l.icon || l.kind)}<small>${esc(l.name)}</small><b>${esc(p.n)}<u>${esc(p.u)}</u></b><em>${note}</em>${l.switch ? `<button type="button" class="tg" role="switch" aria-checked="${l.on === true}" aria-label="${esc(l.name)}" data-load="${i}" style="--pa:${l.color};--p2:#46525d"></button>` : ""}</div>`;
     };
     /* una sezione per ogni titolo scelto, nell'ordine in cui compare il primo riquadro */
     const groups = new Map();
     m.loads.forEach((l, i) => {
-      const title = l.group || c.ui.loads_title || "Consumi adesso";
+      const title = l.group || c.ui.loads_title || tr("Consumi adesso");
       groups.set(title, (groups.get(title) || "") + tile(l, i));
     });
     const loads = [...groups].map(([title, tiles]) => `<div class="sec"><div class="lh">${icon("generic")}${esc(title)}</div><div class="ld">${tiles}</div></div>`).join("");
@@ -308,7 +311,7 @@ class CasaEnergiaCard extends HTMLElement {
     if (!load.confirm) { run(); return; }
     const ask = document.createElement("div");
     ask.className = "ask";
-    ask.innerHTML = `<div role="alertdialog">${load.on ? "Spegnere" : "Accendere"} <b>${esc(load.name)}</b>?<br><button type="button" data-ask="no">Annulla</button><button type="button" class="yes" data-ask="yes">Conferma</button></div>`;
+    ask.innerHTML = `<div role="alertdialog">${tr(load.on ? "Spegnere {name}?" : "Accendere {name}?", { name: `<b>${esc(load.name)}</b>` })}<br><button type="button" data-ask="no">${tr("Annulla")}</button><button type="button" class="yes" data-ask="yes">${tr("Conferma")}</button></div>`;
     ask.addEventListener("click", (e) => {
       const a = e.target.dataset && e.target.dataset.ask;
       if (a === "yes") run();
@@ -342,7 +345,7 @@ class CasaEnergiaCard extends HTMLElement {
     const sw = (key, label, on) => `<div class="pvt"><span>${label}</span><button type="button" class="tg" role="switch" aria-label="${label}" aria-checked="${on}" data-key="${key}"></button></div>`;
     const admin = this._hass.user && this._hass.user.is_admin;
     pop.style.maxHeight = "none";
-    pop.innerHTML = `<div class="ph"><strong>Aspetto della scheda</strong><button type="button" class="x" data-act="close" aria-label="Chiudi">${icon("close")}</button></div><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${l}</em></button>`).join("")}</div>${sw("chart", "Grafico 24 ore", c.chart.show)}${c.chart.show ? `<div class="looks charts" style="margin-top:12px">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${l}</em></button>`).join("")}</div>` : ""}${sw("car", "Auto nel disegno", c.car)}${sw("panels", "Pannelli solari sul tetto", c.panels)}<p>${admin ? "Salva vale per tutti gli utenti." : "Salva vale solo su questo dispositivo."}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">Salva</button>${admin ? '<button type="button" data-act="manage">⚙ Gestisci sensori</button>' : ""}</div>`;
+    pop.innerHTML = `<div class="ph"><strong>${tr("Aspetto della scheda")}</strong><button type="button" class="x" data-act="close" aria-label="${tr("Chiudi")}">${icon("close")}</button></div><div class="looks">${LOOKS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.look === k}" data-look-pick="${k}">${this.thumb(k, `${this._prefix}p${k}`)}<em>${tr(l)}</em></button>`).join("")}</div>${sw("chart", tr("Grafico 24 ore"), c.chart.show)}${c.chart.show ? `<div class="looks charts" style="margin-top:12px">${CHART_KINDS.map(([k, l]) => `<button type="button" role="radio" aria-checked="${c.chart.style === k}" data-chart="${k}"><span class="th"><svg viewBox="0 0 84 48">${CHART_THUMBS[k]}</svg></span><em>${tr(l)}</em></button>`).join("")}</div>` : ""}${sw("car", tr("Auto nel disegno"), c.car)}${sw("panels", tr("Pannelli solari sul tetto"), c.panels)}<p>${admin ? tr("Salva vale per tutti gli utenti.") : tr("Salva vale solo su questo dispositivo.")}</p><div class="act"><div class="note" role="status"></div><button type="button" class="save" data-act="save">${tr("Salva")}</button>${admin ? '<button type="button" data-act="manage">⚙ ${tr("Gestisci sensori")}</button>' : ""}</div>`;
   }
 
   /* La scelta si vede subito; "Salva" la rende definitiva. */
@@ -366,10 +369,10 @@ class CasaEnergiaCard extends HTMLElement {
     button.disabled = true;
     try {
       if (this._hass.user && this._hass.user.is_admin && !this._draft) await saveConfig(this._hass, this._config);
-      note.textContent = "Salvato";
+      note.textContent = tr("Salvato");
       note.classList.remove("bad");
     } catch (e) {
-      note.textContent = `Non salvato: ${(e && e.message) || e}`;
+      note.textContent = tr("Non salvato: {e}", { e: (e && e.message) || e });
       note.classList.add("bad");
     }
     button.disabled = false;
@@ -379,5 +382,5 @@ class CasaEnergiaCard extends HTMLElement {
 if (!customElements.get("casa-energia-card")) {
   customElements.define("casa-energia-card", CasaEnergiaCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "casa-energia-card", name: "Casa Energia", description: "Fotovoltaico, batterie, rete e consumi con disegni animati" });
+  window.customCards.push({ type: "casa-energia-card", name: "Casa Energia", description: (setLang(navigator.language), tr("Fotovoltaico, batterie, rete e consumi con disegni animati")) });
 }

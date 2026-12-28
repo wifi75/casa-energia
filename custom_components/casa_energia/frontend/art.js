@@ -1,5 +1,6 @@
 // GENERATO da tools/estrai_grafica.py: non modificare a mano.
 // Disegno e grafico dalla card Base di Kronoterm (licenza MIT, vedi LICENSE).
+import { tr, dec } from "./i18n.js";
 
 function fmt(min) {
   return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
@@ -472,7 +473,7 @@ function useCurve(values, X, Y) {
 }
 
 function useValue(w, kw) {
-  return kw && w >= 95 ? { n: String(Number((w / 1000).toFixed(1))).replace(".", ","), u: "kW" } : { n: String(Math.round(w)), u: "W" };
+  return kw && w >= 95 ? { n: dec(Number((w / 1000).toFixed(1))), u: "kW" } : { n: String(Math.round(w)), u: "W" };
 }
 
 function useSection(data, style, W, timeZone, draw) {
@@ -481,9 +482,9 @@ function useSection(data, style, W, timeZone, draw) {
   const text = (w) => { const x = useValue(w, kw); return `${x.n} ${x.u}`; };
   const strong = (s) => `<strong>${s}</strong>`;
   const n = (v) => v.toFixed(1);
-  const kwh = data.kwh >= 9.95 ? String(Math.round(data.kwh)) : String(Number(data.kwh.toFixed(1))).replace(".", ",");
+  const kwh = data.kwh >= 9.95 ? String(Math.round(data.kwh)) : dec(Number(data.kwh.toFixed(1)));
   const hours = Math.max(1, Math.round(data.hours));
-  const span = hours === 1 ? "1 ora" : `${hours} ore`;
+  const span = hours === 1 ? tr("1 ora") : tr("{n} ore", { n: hours });
   const partial = data.hours < USE_FULL;
   const peaks = usePeaks(data).map((p) => ({ ...p, hm: clock(p.at) }));
   const top = data.max || 1;
@@ -498,7 +499,7 @@ function useSection(data, style, W, timeZone, draw) {
   const bins = style === "barre" ? quarters : data.slots;
 
   /* Righe della potenza, righe delle ore ogni 6 ore locali, "ora" a destra. */
-  let o = useTicks(kw ? data.max / 1000 : data.max, most).map((v) => { const y = Y(kw ? v * 1000 : v); return `<path class="c-gh" d="M${x0} ${n(y)}H${x1}"/><text x="${x0 - 7}" y="${n(y + 4)}" text-anchor="end">${String(Number(v.toFixed(2))).replace(".", ",")}</text>`; }).join("");
+  let o = useTicks(kw ? data.max / 1000 : data.max, most).map((v) => { const y = Y(kw ? v * 1000 : v); return `<path class="c-gh" d="M${x0} ${n(y)}H${x1}"/><text x="${x0 - 7}" y="${n(y + 4)}" text-anchor="end">${dec(Number(v.toFixed(2)))}</text>`; }).join("");
   o += `<text x="${x0 - 7}" y="${y0 + 4}" text-anchor="end">${kw ? "kW" : "W"}</text>`;
   for (let t = Math.ceil(data.from / 900000) * 900000; t < data.to; t += 900000) {
     const min = nowMinutes(timeZone, new Date(t));
@@ -507,7 +508,7 @@ function useSection(data, style, W, timeZone, draw) {
     o += `<path class="c-gv" d="M${n(x)} ${n(yTop)}V${y0}"/>`;
     if (x1 - x >= 38) o += `<text class="c-h" x="${n(x)}" y="${y0 + 18}" text-anchor="middle">${fmt(min)}</text>`;
   }
-  o += `<text class="c-h c-now" x="${x1}" y="${y0 + 18}" text-anchor="end">ora</text>`;
+  o += `<text class="c-h c-now" x="${x1}" y="${y0 + 18}" text-anchor="end">${tr("ora")}</text>`;
 
   const at = (p) => X(p.i + 0.5);
   const label = (cls, p, s) => `<text class="${cls}" x="${n(p.x)}" y="${n(p.y)}" text-anchor="middle">${s}</text>`;
@@ -526,7 +527,7 @@ function useSection(data, style, W, timeZone, draw) {
       taken.push([x1 - 4, Y(last) - 4, x1 + 4, Y(last) + 4]);
     }
     if (first) {
-      const [x, y, say] = [at(first), Y(first.w), `picco ${text(first.w)} alle ${first.hm}`];
+      const [x, y, say] = [at(first), Y(first.w), tr("picco {w} alle {t}", { w: text(first.w), t: first.hm })];
       o += `<path d="M${n(x)} ${n(y + 7)}V${y0}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="2 3"/><circle cx="${n(x)}" cy="${n(y)}" r="9" fill="#ff4d40" opacity=".3"/><circle cx="${n(x)}" cy="${n(y)}" r="4.5" fill="#fff" stroke="#ff4d40" stroke-width="2.5"/>`;
       const p = placeLabel(say, 13, taken, [[x, y - 14]], [14, x1]);
       if (p) o += label("c-big", p, say);
@@ -537,7 +538,7 @@ function useSection(data, style, W, timeZone, draw) {
       const p = placeLabel(q.hm, 11, taken, [[x, y - 9], [x + 23, y + 1], [x - 23, y + 1], [x + 23, y + 14], [x - 23, y + 14]], [x0 + 2, x1]);
       if (p) o += label("c-t", p, q.hm);
     }
-    right = `media ${strong(text(data.avg))} · stima ${strong(`${kwh} kWh`)}`;
+    right = `${tr("media {w}", { w: strong(text(data.avg)) })} · ${tr("stima {w}", { w: strong(`${kwh} kWh`) })}`;
   } else if (style === "barre") {
     const colors = ["#35c98b", "#ffb938", "#ff5a4a"];
     const w = (x1 - x0) / quarters.length;
@@ -550,7 +551,7 @@ function useSection(data, style, W, timeZone, draw) {
       if (r > 0) o += `<path class="c-b" d="M${(x + 0.45).toFixed(2)} ${y0}V${n(Y(s.max) + r)}q0-${n(r)} 1-${n(r)}h${Math.max(0, w - 2.9).toFixed(2)}q1 0 1 ${n(r)}V${y0}z" fill="${colors[level]}" opacity="${level === 2 ? 1 : 0.82}"/>`;
     });
     /* La scritta della media sta dove le barre sono più basse; sotto la linea se sopra ci sono le ore dei picchi. */
-    const said = `media ${text(data.avg)}`;
+    const said = tr("media {w}", { w: text(data.avg) });
     const wide = Math.ceil((said.length * 5.8) / w);
     const height = (i) => Math.max(...quarters.slice(i, i + wide).map((s) => (s ? s.max : 0)));
     const spots = Array.from({ length: Math.max(1, quarters.length - wide) }, (_, i) => i);
@@ -562,8 +563,8 @@ function useSection(data, style, W, timeZone, draw) {
       const spot = placeLabel(p.hm, i ? 11 : 13, taken, [0, 6, -6, 12, -12, 18, -18].map((dx) => [at(p) + dx, yTop - 6]), [x0, x1]);
       if (spot) o += label(i ? "c-t c-pk" : "c-big", spot, p.hm);
     });
-    if (first) right = `picco ${strong(text(first.w))} alle ${strong(first.hm)}`;
-    legend = `<div class="c-lg">${["basso", "medio", "picco, oltre il 70% del massimo"].map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`).join("")}</div>`;
+    if (first) right = tr("picco {w} alle {t}", { w: strong(text(first.w)), t: strong(first.hm) });
+    legend = `<div class="c-lg">${[tr("basso"), tr("medio"), tr("picco, oltre il 70% del massimo")].map((s, i) => `<span><i style="background:${colors[i]}"></i>${s}</span>`).join("")}</div>`;
   } else {
     const known = values.filter((v) => v !== null);
     const low = Math.min(top * 0.1, ...known);
@@ -576,21 +577,21 @@ function useSection(data, style, W, timeZone, draw) {
     badges.forEach((p, i) => { p.b = Math.max(p.b, i ? badges[i - 1].b + 19 : x0 + 8.5); });
     for (let i = badges.length - 1; i >= 0; i--) badges[i].b = Math.min(badges[i].b, i < badges.length - 1 ? badges[i + 1].b - 19 : x1 - 8.5);
     for (const p of badges) o += `<path d="M${n(p.b)} 18L${n(p.x)} 24V${n(Y(p.w))}" fill="none" stroke="#fff" stroke-opacity=".75"/><circle cx="${n(p.x)}" cy="${n(Y(p.w))}" r="2.5" fill="#fff"/><circle class="c-n" cx="${n(p.b)}" cy="10" r="8.5" fill="${useColor(p.w / top)}"/><text class="c-num" x="${n(p.b)}" y="14" text-anchor="middle">${p.rank + 1}</text>`;
-    above = `<div class="c-md"><div><b>${kwh}<u>kWh</u></b><small>stima ${span}</small></div>${peaks.map((p, i) => { const x = useValue(p.w, kw); return `<div><small><i style="background:${useColor(p.w / top)}">${i + 1}</i>${p.hm}</small><b>${x.n}<u>${x.u}</u></b></div>`; }).join("")}</div>`;
-    right = ["", "il picco più alto", "i 2 picchi più alti", "i 3 picchi più alti"][peaks.length];
+    above = `<div class="c-md"><div><b>${kwh}<u>kWh</u></b><small>${tr("stima {w}", { w: span })}</small></div>${peaks.map((p, i) => { const x = useValue(p.w, kw); return `<div><small><i style="background:${useColor(p.w / top)}">${i + 1}</i>${p.hm}</small><b>${x.n}<u>${x.u}</u></b></div>`; }).join("")}</div>`;
+    right = ["", tr("il picco più alto"), tr("i 2 picchi più alti"), tr("i 3 picchi più alti")][peaks.length];
   }
   o += `<g class="c-x" style="display:none"><path d="M0 ${n(style === "striscia" ? 24 : yTop)}V${y0}"/><circle r="3.5"/></g>`;
 
   /* Le stesse informazioni in parole: picchi nell'etichetta, media, stima e andamento nel testo nascosto. */
-  const more = others.map((p) => `${text(p.w)} alle ${p.hm}`).join(" e ");
-  const aria = `Grafico dei consumi delle ultime 24 ore${first ? `: picco ${text(first.w)} alle ${first.hm}` : ""}${more ? `, poi ${more}` : ""}. Con le frecce si leggono i valori.`;
+  const more = others.map((p) => tr("{w} alle {t}", { w: text(p.w), t: p.hm })).join(tr(" e "));
+  const aria = `${tr("Grafico dei consumi delle ultime 24 ore")}${first ? `: ${tr("picco {w} alle {t}", { w: text(first.w), t: first.hm })}` : ""}${more ? `, ${tr("poi {list}", { list: more })}` : ""}. ${tr("Con le frecce si leggono i valori.")}`;
   const quarter = USE_SLOTS / 4;
   const parts = [0, 1, 2, 3].map((i) => {
     const list = data.slots.slice(i * quarter, (i + 1) * quarter).filter(Boolean);
-    return `dalle ${clock(data.from + i * quarter * USE_STEP)} ${list.length ? text(list.reduce((a, s) => a + s.mean, 0) / list.length) : "nessun dato"}`;
+    return `${tr("dalle {t}", { t: clock(data.from + i * quarter * USE_STEP) })} ${list.length ? text(list.reduce((a, s) => a + s.mean, 0) / list.length) : tr("nessun dato")}`;
   });
-  const said = `Media ${text(data.avg)}, energia stimata ${kwh} kWh${partial ? `, dati parziali: ${span} su 24` : ""}. Media ogni 6 ore: ${parts.join(", ")}.`;
-  const html = `<section class="cs${draw ? " c-draw" : ""}" data-chart-style="${style}"><header><h3>${BASE_ART.icon("bolt")}Consumi ultime 24 ore</h3>${right ? `<span>${right}</span>` : ""}</header>${above}<div class="c-w"><div class="c-g" tabindex="0" role="img" aria-label="${esc(aria)}"><svg viewBox="0 0 ${W} ${svgH}" aria-hidden="true">${o}</svg></div><div class="c-tip" aria-hidden="true" hidden></div></div>${legend}${partial ? `<div class="c-par">dati parziali: ${span} su 24</div>` : ""}<p class="sr">${esc(said)}</p><span class="sr c-say" role="status"></span></section>`;
+  const said = `${tr("Media {w}, energia stimata {e}", { w: text(data.avg), e: `${kwh} kWh` })}${partial ? `, ${tr("dati parziali: {span} su 24", { span })}` : ""}. ${tr("Media ogni 6 ore")}: ${parts.join(", ")}.`;
+  const html = `<section class="cs${draw ? " c-draw" : ""}" data-chart-style="${style}"><header><h3>${BASE_ART.icon("bolt")}${tr("Consumi ultime 24 ore")}</h3>${right ? `<span>${right}</span>` : ""}</header>${above}<div class="c-w"><div class="c-g" tabindex="0" role="img" aria-label="${esc(aria)}"><svg viewBox="0 0 ${W} ${svgH}" aria-hidden="true">${o}</svg></div><div class="c-tip" aria-hidden="true" hidden></div></div>${legend}${partial ? `<div class="c-par">${tr("dati parziali: {span} su 24", { span })}</div>` : ""}<p class="sr">${esc(said)}</p><span class="sr c-say" role="status"></span></section>`;
   return { html, view: { x0, x1, W, bins: bins.map((s) => (s ? { w: s.max, y: Y(s.max), hm: clock(s.at) } : null)), start: first ? (style === "barre" ? Math.floor(first.i / 3) : first.i) : bins.length - 1 } };
 }
 

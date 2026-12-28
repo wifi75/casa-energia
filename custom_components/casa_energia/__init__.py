@@ -102,7 +102,7 @@ async def ws_save(
 ) -> None:
     """Salva la configurazione (solo amministratori) e avvisa le card aperte."""
     if len(json.dumps(msg["config"])) > MAX_CONFIG_BYTES:
-        connection.send_error(msg["id"], "too_large", "Configurazione troppo grande")
+        connection.send_error(msg["id"], "too_large", "Configuration too large")
         return
     hass.data[DOMAIN]["config"] = msg["config"]
     await hass.data[DOMAIN]["store"].async_save(msg["config"])
