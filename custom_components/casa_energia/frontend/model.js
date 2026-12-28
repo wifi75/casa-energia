@@ -28,14 +28,47 @@ const str = (v) => (typeof v === "string" ? v.trim() : "");
 const num = (v, d = null) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Number(v));
 const pick = (v, list) => (list.some(([k]) => k === v) ? v : list[0][0]);
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+/* Scritte della card che l'utente può cambiare, per pagina di gestione. La chiave è la frase italiana. */
+export const TEXT_GROUPS = {
+  aspetto: ["Tutto dal sole", "Si va a batteria", "Sole e rete", "Si preleva dalla rete", "la batteria si carica", "la batteria si carica e avanzano {p}", "autonomia {t}", "avanzano {p}", "la pompa di calore scalda l'acqua", "la pompa di calore è in funzione"],
+  stato: ["Allarmi", "Cloud"],
+  sole: ["Sole", "Impianti", "Altri", "FV", "produce", "fermo"],
+  batterie: ["Batterie", "Carica", "Scarica", "carica", "scarica", "a riposo", "piena alle {t}", "vuota alle {t}", "Piena alle", "Vuota alle", "tra {t}", "⚠ Batterie sbilanciate: scarto {n} punti"],
+  rete: ["Immetto", "Prelevo", "immetto", "prelevo", "ferma", "consumo"],
+  carichi: ["in funzione", "accesa", "spenta", "non disponibile"],
+  pdc: ["riscaldamento", "acqua calda"],
+};
+const TEXT_KEYS = Object.values(TEXT_GROUPS).flat();
+/* La scritta scelta dall'utente, altrimenti quella tradotta. */
+export function say(config, phrase, vars) {
+  const own = config.texts && config.texts[phrase];
+  return own ? own.replace(/\{(\w+)\}/g, (all, k) => (vars && k in vars ? vars[k] : all)) : tr(phrase, vars);
+}
+
 export const newId = () => Math.random().toString(36).slice(2, 9);
 const list = (v, fn) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object").map((x) => ({ id: str(x.id) || newId(), name: str(x.name), show: x.show !== false, ...fn(x) })) : []);
+
+/* Riquadri sopra il disegno spostati o ridimensionati: chiave "stile.riquadro", x e y in percentuale. */
+export const BOXES = ["casa.solar", "casa.battery", "casa.grid", "casa.home", "casa.fv", "sezione.fv"];
+const between = (v, min, max, d) => { const n = num(v, d); return n === d ? d : Math.round(Math.max(min, Math.min(max, n)) * 100) / 100; };
+function boxes(raw) {
+  const out = {};
+  for (const key of BOXES) {
+    const box = obj(obj(raw)[key]), x = between(box.x, 0, 100, null), y = between(box.y, 0, 100, null), s = between(box.s, 0.6, 1.6, 1);
+    const at = x !== null && y !== null;
+    if (at || s !== 1) out[key] = { ...(at ? { x, y } : {}), ...(s !== 1 ? { s } : {}) };
+  }
+  return out;
+}
 
 export function normalizeConfig(raw) {
   const c = obj(raw), ui = obj(c.ui), chart = obj(c.chart), grid = obj(c.grid), home = obj(c.home), bat = obj(c.battery), status = obj(c.status), pdc = obj(c.pdc);
   return {
     v: 1,
     title: str(c.title),
+    boxes: boxes(c.boxes),
+    align: Object.fromEntries(["solar", "battery", "grid", "home"].map((k) => [k, ["left", "center", "right"].includes(obj(c.align)[k]) ? obj(c.align)[k] : ""])),
+    texts: Object.fromEntries(TEXT_KEYS.map((k) => [k, str(obj(c.texts)[k])]).filter(([, v]) => v)),
     look: pick(c.look, LOOKS),
     sky: pick(c.sky, SKIES),
     car: c.car !== false,

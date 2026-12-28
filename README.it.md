@@ -105,6 +105,8 @@ Copia la cartella `custom_components/casa_energia` dentro la cartella `custom_co
 | Capacità rimasta | **Ah, Wh o kWh** | |
 | Riquadri | qualsiasi | si vede con la sua unità |
 
+Nella pagina di gestione basta toccare un riquadro dell'anteprima per aprire le sue impostazioni. In ogni sezione, sotto **Scritte sulla card**, puoi cambiare i testi mostrati. I riquadri sopra il disegno si trascinano col mouse nell'anteprima; sotto **Riquadri sul disegno** ne scegli dimensione e allineamento.
+
 ## Segni dei sensori
 
 | Sensore | Positivo quando |

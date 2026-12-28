@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits } from "../custom_components/casa_energia/frontend/model.js";
+import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits, say } from "../custom_components/casa_energia/frontend/model.js";
 
 const st = (v, unit = "W", extra = {}) => ({ state: String(v), attributes: { unit_of_measurement: unit, ...extra } });
 const NOW = new Date("2026-12-28T11:45:00Z").getTime();
@@ -126,4 +126,16 @@ test("ogni campo sa quale unità gli serve", () => {
   assert.deepEqual(["home.power", "solar.0.entity", "batteries.1.charge", "chart.entity", "battery.soc", "grid.voltage", "batteries.0.remaining", "loads.0.power", "pdc.mode", "status.alarm"].map(fieldKind),
     ["power", "power", "power", "power", "percent", "voltage", "capacity", "", "", ""]);
   assert.deepEqual([unitFits("power", "kW"), unitFits("power", "kWh"), unitFits("power", ""), unitFits("capacity", "Ah"), unitFits("", "°C")], [true, false, true, true, true]);
+});
+
+test("le scritte si possono cambiare, con i valori al loro posto", () => {
+  const c = normalizeConfig({ texts: { Sole: " Tetto ", "autonomia {t}": "resta {t}", sconosciuta: "x", Cloud: "" } });
+  assert.deepEqual(c.texts, { Sole: "Tetto", "autonomia {t}": "resta {t}" });
+  assert.equal(say(c, "autonomia {t}", { t: "3 h" }), "resta 3 h");
+  assert.equal(say(c, "Cloud"), "Cloud");
+});
+
+test("posizione e dimensione dei riquadri restano nei limiti, il resto si scarta", () => {
+  const c = normalizeConfig({ boxes: { "casa.solar": { x: 12.345, y: 140, s: 3 }, "casa.fv": { x: 5 }, "casa.grid": { s: 1 }, "altro.x": { x: 1, y: 1 } } });
+  assert.deepEqual(c.boxes, { "casa.solar": { x: 12.35, y: 100, s: 1.6 } });
 });

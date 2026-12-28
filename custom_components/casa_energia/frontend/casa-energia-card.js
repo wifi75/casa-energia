@@ -1,5 +1,5 @@
 import { BASE_STYLE, useData, useSection, esc, nowMinutes } from "./art.js";
-import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration } from "./model.js";
+import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration, say } from "./model.js";
 import { drawScene, icon } from "./draw.js";
 import { tr, setLang, langOf } from "./i18n.js";
 import { watchConfig, saveConfig } from "./store.js";
@@ -9,6 +9,14 @@ const CSS = `
 .ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sec{border-top:1px solid var(--hair)}
+:is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
+:is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
+:is(.v,.fv)[data-moved]{right:auto;bottom:auto;width:max-content;max-width:none;transform:none;transform-origin:top left;margin:0}
+.v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px;background:rgba(12,24,38,.66);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
+:host([preview]) :is(.v,.fv)[data-box]{cursor:move;touch-action:none;user-select:none;pointer-events:auto}
+:host([preview]) [data-go],:host([preview]) .scene [data-e]:not([data-e=""]){cursor:pointer;pointer-events:auto}
+:host([preview]) [data-go]:hover{outline:2px solid #5aa9ff;outline-offset:-2px;border-radius:8px}
 .lh{display:flex;align-items:center;gap:5px;padding:13px 16px 9px;font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
 .lh .i{width:16px;height:16px;color:#ffd166}
 .ld{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 12px 14px}
@@ -61,6 +69,7 @@ class CasaEnergiaCard extends HTMLElement {
     this._config = null;
     this._draft = null;
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) this.shadowRoot.addEventListener(type, (e) => this._drag(e));
   }
 
   static getStubConfig() { return {}; }
@@ -68,7 +77,7 @@ class CasaEnergiaCard extends HTMLElement {
   getCardSize() { return 14; }
 
   /* La pagina di gestione mostra qui la bozza non ancora salvata. */
-  set draft(config) { this._draft = config ? normalizeConfig(config) : null; this._key = this._key == null ? null : ""; this._render(true); }
+  set draft(config) { this.toggleAttribute("preview", !!config); this._draft = config ? normalizeConfig(config) : null; this._key = this._key == null ? null : ""; this._render(true); }
 
   set hass(hass) {
     this._hass = hass;
@@ -102,7 +111,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _render(force) {
-    if (!this._hass) return;
+    if (!this._hass || (this._grab && this._grab.moved)) return; // mentre si trascina non si ridisegna
     const c = this._effective();
     if (!c) {
       this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card><div class="empty">${this._error ? `Casa Energia: ${esc(tr(this._error))}` : tr("Carico la configurazione…")}</div></ha-card>`;
@@ -128,7 +137,7 @@ class CasaEnergiaCard extends HTMLElement {
     const sig = JSON.stringify([c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
       m.grid && m.grid.dir, m.battery && [m.battery.dir, m.banks.map((b) => Math.round((b.level || 0) / 4)), Math.round((m.battery.soc || 0) / 4)],
       m.loads.map((l) => [l.kind, l.active]), m.home && m.home.w > 10, c.look === "schema" ? [m.solar.map((x) => x.w), m.grid, m.home, m.battery && [m.battery.w, m.battery.soc]] : 0,
-      c.look === "sezione" ? m.loads.filter((l) => l.kind === "plug").map((l) => Math.round((l.w || 0) / 20)) : 0]);
+      c.look === "sezione" ? m.loads.filter((l) => l.kind === "plug").map((l) => Math.round((l.w || 0) / 20)) : 0, c.texts, c.look === "schema" ? [c.grid.name, c.home.name, c.battery.name] : 0]);
     if (this._key == null || this._built !== c.look) { this._build(); this._built = c.look; this._key = ""; }
     const stage = this.shadowRoot.querySelector(".stage");
     const attrs = this._attrs(c, m);
@@ -149,7 +158,11 @@ class CasaEnergiaCard extends HTMLElement {
     this.shadowRoot.querySelector("[data-p=bar]").hidden = !c.ui.bar;
     for (const [k, v] of Object.entries(parts)) {
       const slot = this.shadowRoot.querySelector(`[data-p=${k}]`);
-      if (slot._html !== v) { slot.innerHTML = v; slot._html = v; }
+      if (slot._html !== v) {
+        slot.innerHTML = v;
+        slot._html = v;
+        for (const el of slot.querySelectorAll("[data-place]")) el.style.cssText += `;${el.dataset.place}`;
+      }
     }
   }
 
@@ -178,90 +191,101 @@ class CasaEnergiaCard extends HTMLElement {
       "data-look": { casa: "fedele", sezione: "mista", schema: "schema" }[c.look], "data-fn": m.heat, "data-run": m.pdc && m.pdc.active ? "on" : "off",
       "data-sky": this._sky(c), "data-color": "grigio", "data-solar": panels ? "on" : "off", "data-pv": panels && m.solarTotal > 30 ? "on" : "off",
       "data-none": m.pdc ? "dhw" : "dhw floor", "data-hide": "dhw floor hz",
-      style: `--hz:55;--acc:${this._headline(m).color};--pvp:${pv.toFixed(1)}`,
+      style: `--hz:55;--acc:${this._headline(m, c).color};--pvp:${pv.toFixed(1)}`,
     };
   }
 
-  _headline(m) {
+  _headline(m, c) {
     const b = m.battery, sunny = m.solarTotal > 30;
     const fromGrid = m.grid && m.grid.dir === "import" && m.grid.w > 150;
     let title = "Casa Energia", color = "#a7b2be";
-    if (sunny && !fromGrid && !(b && b.dir === "discharge")) [title, color] = [tr("Tutto dal sole"), "#4ade80"];
-    else if (b && b.dir === "discharge" && !fromGrid) [title, color] = [tr("Si va a batteria"), "#fbbf24"];
-    else if (fromGrid) [title, color] = [sunny ? tr("Sole e rete") : tr("Si preleva dalla rete"), "#818cf8"];
+    if (sunny && !fromGrid && !(b && b.dir === "discharge")) [title, color] = [say(c, "Tutto dal sole"), "#4ade80"];
+    else if (b && b.dir === "discharge" && !fromGrid) [title, color] = [say(c, "Si va a batteria"), "#fbbf24"];
+    else if (fromGrid) [title, color] = [sunny ? say(c, "Sole e rete") : say(c, "Si preleva dalla rete"), "#818cf8"];
     const out = m.grid && m.grid.dir === "export" ? fmtPower(m.grid.w) : null;
     let sub = "";
-    if (b && b.dir === "charge") sub = out ? tr("la batteria si carica e avanzano {p}", { p: `${out.n} ${out.u}` }) : tr("la batteria si carica");
-    else if (b && b.dir === "discharge" && b.hours !== null) sub = tr("autonomia {t}", { t: duration(b.hours) });
-    else if (out) sub = tr("avanzano {p}", { p: `${out.n} ${out.u}` });
-    else if (m.pdc && m.pdc.active) sub = m.heat === "dhw" ? tr("la pompa di calore scalda l'acqua") : tr("la pompa di calore è in funzione");
+    if (b && b.dir === "charge") sub = out ? say(c, "la batteria si carica e avanzano {p}", { p: `${out.n} ${out.u}` }) : say(c, "la batteria si carica");
+    else if (b && b.dir === "discharge" && b.hours !== null) sub = say(c, "autonomia {t}", { t: duration(b.hours) });
+    else if (out) sub = say(c, "avanzano {p}", { p: `${out.n} ${out.u}` });
+    else if (m.pdc && m.pdc.active) sub = m.heat === "dhw" ? say(c, "la pompa di calore scalda l'acqua") : say(c, "la pompa di calore è in funzione");
     return { title, sub, color };
   }
 
   _parts(c, m, now) {
-    const h = this._headline(m), b = m.battery, g = m.grid;
+    const h = this._headline(m, c), b = m.battery, g = m.grid;
     const zone = this._hass.config && this._hass.config.time_zone;
     const hm = (t) => new Date(t).toLocaleTimeString(this._lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone });
+    /* dove porta il tocco nella pagina di gestione: pagina, voce da aprire e campo da selezionare */
+    const go = (page, id, field) => ` data-go="${page}" data-id="${esc(id)}" data-field="${esc(field)}"`;
+    const at = (key, id, name) => `${key}.${c[key].findIndex((x) => x.id === id)}.${name}`;
     const bar = [
-      m.solar.length && !c.status.hide.sun && ["sun", tr("Sole"), "#ffd166", m.solarTotal > 30],
-      b && !c.status.hide.bat && ["bat", { charge: tr("Carica"), discharge: tr("Scarica"), idle: esc(c.battery.name || tr("Batteria")) }[b.dir], b.dir === "discharge" ? "#fbbf24" : "#4ade80", b.dir !== "idle"],
-      g && !c.status.hide.grid && ["grid", { export: tr("Immetto"), import: tr("Prelevo"), idle: esc(c.grid.name || tr("Rete")) }[g.dir], "#818cf8", g.dir !== "idle"],
-      m.pdc && !c.status.hide.pdc && ["pdc", esc(m.pdc.name), "#ff8a3c", m.pdc.active],
-      m.alarm !== undefined && ["alarm", tr("Allarmi"), "#f87171", m.alarm === true],
-      m.cloud !== undefined && ["cloud", tr("Cloud"), "#4ade80", m.cloud === true],
-      ...m.indicators.map((x) => [x.icon || "generic", esc(x.name), x.color, x.on, x.entity]),
-    ].filter(Boolean).map(([i, l, col, on, entity]) => `<div class="${on ? "on" : ""}" data-e="${esc(entity || "")}" style="--c:${col}">${icon(i)}${l}</div>`).join("");
+      m.solar.length && !c.status.hide.sun && ["sun", say(c, "Sole"), "#ffd166", m.solarTotal > 30, "", go("sole", "", "text:Sole")],
+      b && !c.status.hide.bat && ["bat", { charge: say(c, "Carica"), discharge: say(c, "Scarica"), idle: c.battery.name || say(c, "Batterie") }[b.dir], b.dir === "discharge" ? "#fbbf24" : "#4ade80", b.dir !== "idle", "", go("batterie", "", b.dir === "idle" ? "battery.name" : `text:${b.dir === "charge" ? "Carica" : "Scarica"}`)],
+      g && !c.status.hide.grid && ["grid", { export: say(c, "Immetto"), import: say(c, "Prelevo"), idle: c.grid.name || tr("Rete") }[g.dir], "#818cf8", g.dir !== "idle", "", go("rete", "", g.dir === "idle" ? "grid.name" : `text:${g.dir === "export" ? "Immetto" : "Prelevo"}`)],
+      m.pdc && !c.status.hide.pdc && ["pdc", m.pdc.name, "#ff8a3c", m.pdc.active, "", go("pdc", m.pdc.id, at("loads", m.pdc.id, "name"))],
+      m.alarm !== undefined && ["alarm", say(c, "Allarmi"), "#f87171", m.alarm === true, "", go("stato", "", "text:Allarmi")],
+      m.cloud !== undefined && ["cloud", say(c, "Cloud"), "#4ade80", m.cloud === true, "", go("stato", "", "text:Cloud")],
+      ...m.indicators.map((x) => [x.icon || "generic", x.name, x.color, x.on, x.entity, go("stato", x.id, at("indicators", x.id, "name"))]),
+    ].filter(Boolean).map(([i, l, col, on, entity, to]) => `<div class="${on ? "on" : ""}" data-e="${esc(entity)}"${to} style="--c:${col}">${icon(i)}${esc(l)}</div>`).join("");
 
-    const gridSub = g ? [{ export: tr("immetto"), import: tr("prelevo"), idle: tr("ferma") }[g.dir], g.v === null ? "" : `${fmtNum(g.v)} V`].filter(Boolean).join(" · ") : "";
-    const batSub = b ? (b.dir === "idle" ? tr("a riposo") : `${b.dir === "charge" ? tr("carica") : tr("scarica")} ${fmtPower(b.w).n} ${fmtPower(b.w).u}`) : "";
-    const batTime = b && b.until !== null ? (b.until - now < 86400000 ? tr(b.dir === "charge" ? "piena alle {t}" : "vuota alle {t}", { t: hm(b.until) }) : duration(b.hours)) : "";
+    const gridSub = g ? [{ export: say(c, "immetto"), import: say(c, "prelevo"), idle: say(c, "ferma") }[g.dir], g.v === null ? "" : `${fmtNum(g.v)} V`].filter(Boolean).join(" · ") : "";
+    const batSub = b ? (b.dir === "idle" ? say(c, "a riposo") : `${b.dir === "charge" ? say(c, "carica") : say(c, "scarica")} ${fmtPower(b.w).n} ${fmtPower(b.w).u}`) : "";
+    const batTime = b && b.until !== null ? (b.until - now < 86400000 ? say(c, b.dir === "charge" ? "piena alle {t}" : "vuota alle {t}", { t: hm(b.until) }) : duration(b.hours)) : "";
     const soc = b && b.soc !== null ? { n: String(Math.round(b.soc)), u: "%" } : b ? fmtPower(b.w) : null;
-    const solarLines = m.solar.length > 1 ? m.solar.slice(0, 4).map((s) => `<span class="line" data-e="${esc(s.entity)}">${esc(s.name)} ${fmtPower(s.w).n} ${fmtPower(s.w).u}</span>`).join("") : "";
+    const solarLines = m.solar.length > 1 ? m.solar.slice(0, 4).map((s) => `<span class="line" data-e="${esc(s.entity)}"${go("sole", s.id, at("solar", s.id, "name"))}>${esc(s.name)} ${fmtPower(s.w).n} ${fmtPower(s.w).u}</span>`).join("") : "";
 
     let over = "", below = "", pv = "";
-    const box = (at, col, ic, label, inner, entity) => `<div class="v ${at}" data-e="${esc(entity)}" style="--c:${col}"><small>${icon(ic)}${label}</small>${inner}</div>`;
+    const al = (k) => (k && c.align[k] ? ` data-al="${c.align[k]}"` : "");
+    const place = (name) => {
+      const key = `${c.look}.${name}`, b = c.boxes[key] || {};
+      const style = [b.x === undefined ? "" : `left:${b.x}%;top:${b.y}%`, b.s ? `scale:${b.s}` : ""].filter(Boolean).join(";");
+      return ` data-box="${key}"${b.x === undefined ? "" : " data-moved"}${style ? ` data-place="${style}"` : ""}`;
+    };
+    const box = (pos, col, ic, label, inner, entity, to, key) => `<div class="v ${pos}"${al(key)}${place(key)} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${label}</small>${inner}</div>`;
     const span = (...l) => l.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     if (c.look === "casa") {
-      if (m.solar.length) over += box("t a", "#ffd166", "sun", m.solar.length > 1 ? tr("Impianti") : esc(m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity);
-      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || tr("Batterie")), bold(soc) + span(batSub, batTime), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power);
-      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || tr("Rete")), bold(fmtPower(g.w)) + span(gridSub), c.grid.power);
-      if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || tr("Casa")), bold(fmtPower(m.home.w)), c.home.power);
+      if (m.solar.length) over += box("t a", "#ffd166", "sun", esc(m.solar.length > 1 ? say(c, "Impianti") : m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity, m.solar.length > 1 ? go("sole", "", "text:Impianti") : go("sole", m.solar[0].id, at("solar", m.solar[0].id, "name")), "solar");
+      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || say(c, "Batterie")), bold(soc) + span(batSub, batTime), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power, go("batterie", "", "battery.name"), "battery");
+      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub), c.grid.power, go("rete", "", "grid.name"), "grid");
+      if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || say(c, "Casa")), bold(fmtPower(m.home.w)), c.home.power, go("rete", "", "home.name"), "home");
     } else if (c.look === "sezione") {
-      const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, ...sub]) => `<div data-e="${esc(entity)}" style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
-      const top = m.solar.slice(0, 2).map((s) => ["sun", s.name, "#ffd166", fmtPower(s.w), s.entity]);
-      if (m.solar.length > 2) top[1] = ["sun", tr("Altri"), "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), ""];
-      if (m.home) top.push(["home", c.home.name || tr("Casa"), "#fb923c", fmtPower(m.home.w), c.home.power]);
+      const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, to, ...sub]) => `<div${al(/data-field="(?:solar|text:Altri)/.test(to) ? "solar" : /battery\.name/.test(to) ? "battery" : /grid\.name/.test(to) ? "grid" : /home\.name/.test(to) ? "home" : "")} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
+      const top = m.solar.slice(0, 2).map((s) => ["sun", s.name, "#ffd166", fmtPower(s.w), s.entity, go("sole", s.id, at("solar", s.id, "name"))]);
+      if (m.solar.length > 2) top[1] = ["sun", say(c, "Altri"), "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), "", go("sole", "", "text:Altri")];
+      if (m.home) top.push(["home", c.home.name || say(c, "Casa"), "#fb923c", fmtPower(m.home.w), c.home.power, go("rete", "", "home.name")]);
       const low = [];
-      if (g) low.push(["grid", c.grid.name || tr("Rete"), "#818cf8", fmtPower(g.w), c.grid.power, gridSub]);
-      if (b) low.push(["bat", c.battery.name || tr("Batterie"), "#4ade80", soc, c.battery.soc || c.battery.power, batSub, b.v === null ? "" : `${fmtNum(b.v)} V`]);
-      if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? tr("Piena alle") : tr("Vuota alle"), "#4ade80", { n: hm(b.until), u: "" }, "", tr("tra {t}", { t: duration(b.hours) })]);
+      if (g) low.push(["grid", c.grid.name || say(c, "Rete"), "#818cf8", fmtPower(g.w), c.grid.power, go("rete", "", "grid.name"), gridSub]);
+      if (b) low.push(["bat", c.battery.name || say(c, "Batterie"), "#4ade80", soc, c.battery.soc || c.battery.power, go("batterie", "", "battery.name"), batSub, b.v === null ? "" : `${fmtNum(b.v)} V`]);
+      if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? say(c, "Piena alle") : say(c, "Vuota alle"), "#4ade80", { n: hm(b.until), u: "" }, "", go("batterie", "", `text:${b.dir === "charge" ? "Piena alle" : "Vuota alle"}`), say(c, "tra {t}", { t: duration(b.hours) })]);
       below = kv(top) + kv(low);
     }
     if (c.look !== "schema" && c.panels && m.solarTotal > 30) {
       const p = fmtPower(m.solarTotal);
-      pv = `<span class="fv">${icon("sun")}FV ${p.n} ${p.u}<i style="--fill:${Math.min(1, m.solarTotal / 6000).toFixed(2)}"></i></span>`;
+      pv = `<span class="fv"${place("fv")}${go("sole", "", "text:FV")}>${icon("sun")}${esc(say(c, "FV"))} ${p.n} ${p.u}<i style="--fill:${Math.min(1, m.solarTotal / 6000).toFixed(2)}"></i></span>`;
     }
 
     let banks = "";
     if (m.banks.length) {
-      banks = `<div class="sec ${b.dir === "discharge" ? "dis" : ""}"><div class="bk">${m.banks.map((x) => `<div data-e="${esc(x.soc || x.charge)}"><p><span>${esc(x.name)}</span><span>${x.kwh === null ? "" : `${fmtNum(x.kwh)} kWh`}</span></p><div class="tr"><i style="width:${x.level || 0}%"></i><b>${x.level === null ? "–" : `${Math.round(x.level)}%`}</b></div></div>`).join("")}</div>${b.unbalanced ? `<div class="alert">${tr("⚠ Batterie sbilanciate: scarto {n} punti", { n: Math.round(b.spread) })}</div>` : ""}</div>`;
+      banks = `<div class="sec ${b.dir === "discharge" ? "dis" : ""}"><div class="bk">${m.banks.map((x) => `<div data-e="${esc(x.soc || x.charge)}"${go("batterie", x.id, at("batteries", x.id, "name"))}><p><span>${esc(x.name)}</span><span>${x.kwh === null ? "" : `${fmtNum(x.kwh)} kWh`}</span></p><div class="tr"><i style="width:${x.level || 0}%"></i><b>${x.level === null ? "–" : `${Math.round(x.level)}%`}</b></div></div>`).join("")}</div>${b.unbalanced ? `<div class="alert"${go("batterie", "", "text:⚠ Batterie sbilanciate: scarto {n} punti")}>${esc(say(c, "⚠ Batterie sbilanciate: scarto {n} punti", { n: Math.round(b.spread) }))}</div>` : ""}</div>`;
     }
 
     const tile = (l, i) => {
       const off = l.switch && l.on === false;
-      const note = l.switch ? (l.on === null ? tr("non disponibile") : off ? tr("spenta") : l.active && l.w !== null ? tr("in funzione") : tr("accesa")) : l.kind === "pdc" && l.active ? (m.heat === "dhw" ? tr("acqua calda") : tr("riscaldamento")) : "";
+      const note = l.switch ? (l.on === null ? say(c, "non disponibile") : off ? say(c, "spenta") : l.active && l.w !== null ? say(c, "in funzione") : say(c, "accesa")) : l.kind === "pdc" && l.active ? (m.heat === "dhw" ? say(c, "acqua calda") : say(c, "riscaldamento")) : "";
       const p = l.text || (l.w === null ? { n: l.on ? "On" : "Off", u: "" } : fmtPower(l.w));
-      return `<div class="${l.active || l.text ? "on" : ""}" data-e="${esc(l.power || l.switch)}" style="--c:${l.color}">${icon(l.icon || l.kind)}<small>${esc(l.name)}</small><b>${esc(p.n)}<u>${esc(p.u)}</u></b><em>${note}</em>${l.switch ? `<button type="button" class="tg" role="switch" aria-checked="${l.on === true}" aria-label="${esc(l.name)}" data-load="${i}" style="--pa:${l.color};--p2:#46525d"></button>` : ""}</div>`;
+      return `<div class="${l.active || l.text ? "on" : ""}" data-e="${esc(l.power || l.switch)}"${go("carichi", l.id, at("loads", l.id, "name"))} style="--c:${l.color}">${icon(l.icon || l.kind)}<small>${esc(l.name)}</small><b>${esc(p.n)}<u>${esc(p.u)}</u></b><em>${esc(note)}</em>${l.switch ? `<button type="button" class="tg" role="switch" aria-checked="${l.on === true}" aria-label="${esc(l.name)}" data-load="${i}" style="--pa:${l.color};--p2:#46525d"></button>` : ""}</div>`;
     };
     /* una sezione per ogni titolo scelto, nell'ordine in cui compare il primo riquadro */
     const groups = new Map();
     m.loads.forEach((l, i) => {
       const title = l.group || c.ui.loads_title || tr("Consumi adesso");
-      groups.set(title, (groups.get(title) || "") + tile(l, i));
+      const to = l.group ? go("carichi", l.id, at("loads", l.id, "group")) : go("aspetto", "", "ui.loads_title");
+      const group = groups.get(title) || { to, tiles: "" };
+      groups.set(title, { ...group, tiles: group.tiles + tile(l, i) });
     });
-    const loads = [...groups].map(([title, tiles]) => `<div class="sec"><div class="lh">${icon("generic")}${esc(title)}</div><div class="ld">${tiles}</div></div>`).join("");
+    const loads = [...groups].map(([title, { to, tiles }]) => `<div class="sec"><div class="lh"${to}>${icon("generic")}${esc(title)}</div><div class="ld">${tiles}</div></div>`).join("");
 
-    return { pv, over, below, banks, loads, bar, clk: hm(now), title: `<h2>${esc(c.title || h.title)}</h2>${h.sub ? `<p>${esc(h.sub)}</p>` : ""}` };
+    return { pv, over, below, banks, loads, bar, clk: hm(now), title: `<div${go("aspetto", "", "title")}><h2>${esc(c.title || h.title)}</h2>${h.sub ? `<p>${esc(h.sub)}</p>` : ""}</div>` };
   }
 
   _chart(c) {
@@ -287,11 +311,49 @@ class CasaEnergiaCard extends HTMLElement {
 
   /* ---------- tocchi ---------- */
 
+  /* Solo nell'anteprima: i riquadri sul disegno si trascinano; al rilascio la pagina li memorizza. */
+  _drag(e) {
+    if (e.type === "pointerdown") {
+      this._dragged = false;
+      const el = this._draft && e.button === 0 && e.composedPath().find((n) => n instanceof Element && n.matches("[data-box]"));
+      if (!el) return;
+      const r = el.getBoundingClientRect(), area = el.offsetParent.getBoundingClientRect();
+      this._grab = { el, area, x: e.clientX, y: e.clientY, left: r.left - area.left, top: r.top - area.top, w: r.width, h: r.height, moved: false };
+      try { el.setPointerCapture(e.pointerId); } catch { /* puntatore non più attivo */ }
+      return;
+    }
+    const g = this._grab;
+    if (!g) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (e.type === "pointermove") {
+      if (!g.moved && Math.hypot(dx, dy) < 4) return;
+      g.moved = true;
+      const pct = (v, size, total) => Math.round((Math.max(0, Math.min(total - size, v)) / total) * 10000) / 100;
+      g.to = { x: pct(g.left + dx, g.w, g.area.width), y: pct(g.top + dy, g.h, g.area.height) };
+      g.el.setAttribute("data-moved", "");
+      g.el.style.left = `${g.to.x}%`;
+      g.el.style.top = `${g.to.y}%`;
+      return;
+    }
+    this._grab = null;
+    if (!g.moved) return;
+    this._dragged = true; // il rilascio non deve valere anche come tocco
+    this.dispatchEvent(new CustomEvent("casa-energia-move", { detail: { key: g.el.dataset.box, ...g.to } }));
+  }
+
   _click(e) {
     const path = e.composedPath().filter((n) => n instanceof Element);
     const hit = (sel) => path.find((n) => n.matches(sel));
+    /* nell'anteprima un tocco porta alle impostazioni di ciò che si è toccato */
+    if (this._dragged) { this._dragged = false; return undefined; }
+    if (this._draft && !hit(".pop, .pal, [data-act]")) {
+      const to = hit("[data-go]"), drawn = hit('[data-e]:not([data-e=""])');
+      const detail = to ? { page: to.dataset.go, id: to.dataset.id, field: to.dataset.field } : drawn ? { entity: drawn.getAttribute("data-e") } : null;
+      if (detail) this.dispatchEvent(new CustomEvent("casa-energia-go", { detail }));
+      return undefined;
+    }
     const load = hit("[data-load]");
-    if (load) return this._toggle(this._model.loads[Number(load.dataset.load)]);
+    if (load && !this._draft) return this._toggle(this._model.loads[Number(load.dataset.load)]);
     const act = hit("[data-act]");
     if (act) return this._act(act.dataset.act, act);
     const look = hit("[data-look-pick]");

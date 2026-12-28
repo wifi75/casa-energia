@@ -19,3 +19,9 @@ test("non scrive dove non si può o dove c'è già", () => {
     assert.ok(r.error && !r.config, JSON.stringify(config));
   }
 });
+
+test("si può scegliere la colonna: la card va in cima a quella, le altre card restano", () => {
+  const old = { views: [{ type: "sections", sections: [{ cards: [{ type: "a" }] }, { cards: [{ type: "b" }] }] }] };
+  const next = addCard(old, 0, 1).config;
+  assert.deepEqual(next.views[0].sections, [{ cards: [{ type: "a" }] }, { cards: [{ type: CARD_TYPE }, { type: "b" }] }]);
+});

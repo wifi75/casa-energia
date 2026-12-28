@@ -176,6 +176,25 @@ export const CATALOG = {
   "Serve un sensore in volt (V).": ["Needs a sensor in volts (V).", "Il faut un capteur en volts (V).", "Benötigt wird ein Sensor in Volt (V).", "Se necesita un sensor en voltios (V)."],
   "Serve la capacità rimasta, in Ah, Wh o kWh.": ["Needs the remaining capacity, in Ah, Wh or kWh.", "Il faut la capacité restante, en Ah, Wh ou kWh.", "Benötigt wird die Restkapazität in Ah, Wh oder kWh.", "Se necesita la capacidad restante, en Ah, Wh o kWh."],
   "⚠ Questo sensore è in {u}: qui non va bene, il valore non viene mostrato.": ["⚠ This sensor is in {u}: it does not fit here, the value is not shown.", "⚠ Ce capteur est en {u} : il ne convient pas ici, la valeur n'est pas affichée.", "⚠ Dieser Sensor liefert {u}: Er passt hier nicht, der Wert wird nicht angezeigt.", "⚠ Este sensor está en {u}: aquí no sirve, el valor no se muestra."],
+  // allineamento
+  "A sinistra": ["Left", "À gauche", "Links", "A la izquierda"],
+  "Al centro": ["Center", "Au centre", "Zentriert", "Al centro"],
+  "A destra": ["Right", "À droite", "Rechts", "A la derecha"],
+  // posizione nella plancia
+  "Dove": ["Where", "Où", "Wo", "Dónde"],
+  "In cima alla vista": ["At the top of the view", "En haut de la vue", "Oben in der Ansicht", "Arriba en la vista"],
+  "In cima alla colonna {n}": ["Top of column {n}", "En haut de la colonne {n}", "Oben in Spalte {n}", "Arriba en la columna {n}"],
+  // riquadri sul disegno
+  "Riquadri sul disegno": ["Boxes on the drawing", "Cadres sur le dessin", "Felder auf der Zeichnung", "Recuadros sobre el dibujo"],
+  "Dimensione": ["Size", "Taille", "Größe", "Tamaño"],
+  "Rimetti al suo posto": ["Reset position", "Remettre en place", "Position zurücksetzen", "Volver a su sitio"],
+  "Trascina un riquadro nell'anteprima per spostarlo: la posizione si salva appena lo lasci.": ["Drag a box in the preview to move it: the position is saved as soon as you release it.", "Faites glisser un cadre dans l'aperçu pour le déplacer : la position est enregistrée dès que vous le relâchez.", "Ein Feld in der Vorschau ziehen, um es zu verschieben: Die Position wird beim Loslassen gespeichert.", "Arrastra un recuadro en la vista previa para moverlo: la posición se guarda al soltarlo."],
+  "● Posizione salvata": ["● Position saved", "● Position enregistrée", "● Position gespeichert", "● Posición guardada"],
+  // scritte modificabili
+  "FV": ["PV", "PV", "PV", "FV"],
+  "Scritte sulla card": ["Texts on the card", "Textes sur la carte", "Texte auf der Karte", "Textos de la tarjeta"],
+  "Lascia vuoto per usare la scritta normale. Le parti tra parentesi graffe, come {t}, sono i valori.": ["Leave empty to keep the standard text. Parts in braces, like {t}, are the values.", "Laisser vide pour garder le texte normal. Les parties entre accolades, comme {t}, sont les valeurs.", "Leer lassen, um den Standardtext zu behalten. Teile in geschweiften Klammern wie {t} sind die Werte.", "Déjalo vacío para usar el texto normal. Las partes entre llaves, como {t}, son los valores."],
+  "Tocca un riquadro per modificarlo.": ["Tap a box to edit it.", "Touchez un élément pour le modifier.", "Zum Bearbeiten ein Feld antippen.", "Toca un recuadro para editarlo."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

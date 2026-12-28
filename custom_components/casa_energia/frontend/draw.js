@@ -1,6 +1,6 @@
 /* I tre disegni. Ogni elemento c'è solo se è configurato; i flussi si muovono solo se passa energia. */
 import { BASE_ART, esc } from "./art.js";
-import { fmtPower, fmtNum, duration } from "./model.js";
+import { fmtPower, fmtNum, duration, say } from "./model.js";
 import { tr } from "./i18n.js";
 
 export const ICONS = {
@@ -137,22 +137,22 @@ function schema(m, cfg, prefix) {
     const x = solar.length === 1 ? 150 : i ? 284 : 16, on = s.w > 10;
     const d = solar.length === 1 ? "M210 106V132" : i ? "M344 106V190Q344 202 332 202H308" : "M76 106V190Q76 202 88 202H112";
     wires += flow(d, C.sun, on, false, 5);
-    nodes += node(x, 16, on ? C.sun : "#64748b", "sun", s.name, fmtPower(s.w), on ? tr("produce") : tr("fermo"), s.entity);
+    nodes += node(x, 16, on ? C.sun : "#64748b", "sun", s.name, fmtPower(s.w), on ? say(cfg, "produce") : say(cfg, "fermo"), s.entity);
   });
   if (m.grid) {
     wires += flow("M76 300V252Q76 240 88 240H112", C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 5);
-    const sub = [{ export: tr("immetto"), import: tr("prelevo"), idle: tr("ferma") }[m.grid.dir], m.grid.v === null ? "" : `${fmtNum(m.grid.v)} V`].filter(Boolean).join(" · ");
+    const sub = [{ export: say(cfg, "immetto"), import: say(cfg, "prelevo"), idle: say(cfg, "ferma") }[m.grid.dir], m.grid.v === null ? "" : `${fmtNum(m.grid.v)} V`].filter(Boolean).join(" · ");
     nodes += node(16, 300, C.grid, "grid", cfg.grid.name || tr("Rete"), fmtPower(m.grid.w), sub, cfg.grid.power);
   }
   if (m.battery) {
     const b = m.battery;
     wires += flow("M344 300V252Q344 240 332 240H308", batColor(m), b.dir !== "idle", charging(m), 5);
-    const sub = b.dir === "idle" ? tr("a riposo") : `${b.dir === "charge" ? tr("carica") : tr("scarica")}${b.hours === null ? "" : ` · ${duration(b.hours)}`}`;
+    const sub = b.dir === "idle" ? say(cfg, "a riposo") : `${b.dir === "charge" ? say(cfg, "carica") : say(cfg, "scarica")}${b.hours === null ? "" : ` · ${duration(b.hours)}`}`;
     nodes += node(284, 300, batColor(m), "bat", b.soc === null ? cfg.battery.name || tr("Batterie") : `${cfg.battery.name || tr("Batterie")} ${Math.round(b.soc)}%`, fmtPower(b.w), sub, cfg.battery.power || cfg.battery.soc);
   }
   if (m.home) {
     wires += flow("M210 272V326", C.home, m.home.w > 10, false, 5);
-    nodes += node(150, 326, C.home, "home", cfg.home.name || tr("In casa"), fmtPower(m.home.w), tr("consumo"), cfg.home.power);
+    nodes += node(150, 326, C.home, "home", cfg.home.name || tr("In casa"), fmtPower(m.home.w), say(cfg, "consumo"), cfg.home.power);
   }
   return `<svg viewBox="0 0 420 432" aria-hidden="true"><defs><pattern id="${prefix}dt" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r=".8" fill="#fff" opacity=".1"/></pattern><clipPath id="${prefix}hw"><rect x="112" y="132" width="196" height="140" rx="18"/></clipPath></defs><rect width="420" height="432" fill="#111a22"/><rect width="420" height="432" fill="url(#${prefix}dt)"/>${wires}<g clip-path="url(#${prefix}hw)">${house}</g><rect x="112" y="132" width="196" height="140" rx="18" fill="none" stroke="#fff" stroke-opacity=".18"/>${nodes}</svg>`;
 }

@@ -1,7 +1,7 @@
 /* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
 import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
-import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits } from "./model.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, BOXES } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
 import { addCard } from "./dashboard.js";
@@ -62,7 +62,7 @@ h4{font-size:15px;margin:26px 0 12px}
 .st{padding:16px;border:2px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;text-align:left}
 .st i{display:block;margin-bottom:12px}.st .th{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#111a22}.st .th>svg{width:100%;height:100%}.no-unit .k-unit{display:none}.st b{display:block;font-size:15px}.st span{display:block;font-size:12px;color:var(--mu);margin-top:6px;line-height:1.5}
 .st[aria-checked=true]{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--card)}
+.seg.al button{padding:7px 12px;display:grid}.size{margin-top:10px;font-size:12.5px}.size input{flex:1;min-width:0;accent-color:var(--ac)}.size output{width:44px;text-align:right;color:var(--mu)}.field>.btn{margin-top:10px;min-height:34px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--card)}
 .seg button{padding:10px 18px;border:0;background:none;cursor:pointer}.seg button[aria-checked=true]{background:var(--ac);color:#fff;font-weight:700}
 aside{border-left:1px solid var(--line);padding:18px 20px;overflow:auto}
 aside h3{font-size:11px;letter-spacing:.1em;color:var(--mu);margin-bottom:12px}
@@ -113,12 +113,15 @@ class CasaEnergiaPanel extends HTMLElement {
   disconnectedCallback() { window.removeEventListener("beforeunload", this._leave); if (this._unwatch) this._unwatch(); this._unwatch = null; }
 
   _start() {
-    this.shadowRoot.innerHTML = `<style>${SCENE_STYLE}${CSS}</style><header></header><main><nav></nav><section><p class="lead">${tr("Carico la configurazione…")}</p></section><aside><h3>${tr("ANTEPRIMA DAL VIVO")}</h3></aside></main>`;
+    this.shadowRoot.innerHTML = `<style>${SCENE_STYLE}${CSS}</style><header></header><main><nav></nav><section><p class="lead">${tr("Carico la configurazione…")}</p></section><aside><h3>${tr("ANTEPRIMA DAL VIVO")}</h3><p class="note" style="margin:-6px 0 10px">${tr("Tocca un riquadro per modificarlo.")}</p></aside></main>`;
     this._preview = document.createElement("casa-energia-card");
     this._preview.setConfig({});
+    this._preview.addEventListener("casa-energia-go", (e) => this._go(e.detail));
+    this._preview.addEventListener("casa-energia-move", (e) => this._moved(e.detail));
     this.shadowRoot.querySelector("aside").appendChild(this._preview);
     this._unwatch = watchConfig(this._hass, (config, error) => {
       if (error) { this.shadowRoot.querySelector("section").innerHTML = `<p class="lead">${esc(tr(error))}</p>`; return; }
+      if (config) this._saved = config;
       if (config && !this._dirty) this._load(config);
     });
   }
@@ -154,7 +157,7 @@ class CasaEnergiaPanel extends HTMLElement {
     root.querySelector("header").innerHTML = `<button type="button" class="btn menu" data-act="menu">☰</button><div><h1>Casa Energia</h1><p>${tr("Gestione della card: sensori, carichi e aspetto")}</p></div><span class="sp"></span><span class="note ${note.kind}" role="status">${esc(note.text)}</span><button type="button" class="btn" data-act="place">${tr("Metti nella plancia")}</button><button type="button" class="btn" data-act="export">${tr("Copia configurazione")}</button><button type="button" class="btn" data-act="import">${tr("Importa")}</button><button type="button" class="btn" data-act="back">← ${tr("Indietro")}</button><button type="button" class="btn p" data-act="save" ${this._dirty ? "" : "disabled"}>${tr("Salva")}</button>`;
     const counts = this._counts();
     root.querySelector("nav").innerHTML = NAV.map((n) => (n.length === 1 ? `<small>${tr(n[0])}</small>` : `<button type="button" data-page="${n[0]}" class="${n[0] === this._page ? "on" : ""}">${icon(n[1] === "sezione" ? "home" : n[1])}${tr(n[2])}${counts[n[0]] ? `<em>${counts[n[0]]}</em>` : ""}</button>`)).join("");
-    root.querySelector("section").innerHTML = this[`_page_${this._page}`]();
+    root.querySelector("section").innerHTML = this[`_page_${this._page}`]() + this._boxes() + this._texts();
     root.querySelector("section").scrollTop = scroll;
     this._preview.draft = this._draft;
     root.querySelectorAll("[data-thumb]").forEach((el) => { el.innerHTML = this._preview.thumb(el.dataset.thumb, `pg${el.dataset.thumb}`); });
@@ -257,6 +260,70 @@ class CasaEnergiaPanel extends HTMLElement {
     return `<h2>${tr("Stile e grafico")}</h2><p class="lead">${tr("Le stesse scelte sono anche nel pulsante tavolozza sulla card.")}</p><h4>${tr("Stile del disegno")}</h4><div class="styles" role="radiogroup">${LOOKS.map(([k, l]) => `<button type="button" class="st" role="radio" aria-checked="${this._draft.look === k}" data-set="look" data-val="${k}"><i data-thumb="${k}"></i><b>${tr(l)}</b><span>${about[k]}</span></button>`).join("")}</div><h4>${tr("Cosa mostrare sulla card")}</h4><div class="box"><div class="form"><div class="wide">${this._switch(tr("Barra di stato"), "ui.bar")}${this._switch(tr("Riquadri con i valori"), "ui.values")}${this._switch(tr("Barre delle batterie"), "ui.banks")}${this._switch(tr("Riquadri dei consumi"), "ui.loads")}</div>${this._text(tr("Titolo dei consumi"), "ui.loads_title", "", tr("Consumi adesso"))}</div></div>${this._order()}<h4>${tr("Grafico consumi ultime 24 ore")}</h4><div class="box"><div class="form"><div class="wide">${this._switch(tr("Mostra il grafico"), "chart.show")}${this._seg("chart.style", CHART_KINDS)}</div>${this._entity(tr("Sensore del grafico"), "chart.entity", POWER, tr("Se vuoto si usa il consumo di casa."))}</div></div><h4>${tr("Cielo")}</h4>${this._seg("sky", SKIES)}<h4>${tr("Titolo")}</h4><div class="box"><div class="form">${this._text(tr("Titolo fisso"), "title", tr("Se vuoto il titolo racconta cosa sta succedendo."))}</div></div>`;
   }
 
+  /* le scritte della card che si possono cambiare in questa pagina */
+  /* riquadri sopra il disegno: allineamento del testo, dimensione e posizione */
+  _boxes() {
+    const list = { sole: [["solar", tr("Impianti solari"), "left"], ["fv", tr("FV")]], batterie: [["battery", tr("Batterie"), "right"]], rete: [["grid", tr("Rete"), "left"], ["home", tr("Casa"), "right"]] }[this._page];
+    const look = this._draft.look;
+    if (!list || look === "schema") return "";
+    const bars = { left: "M4 6h16M4 12h10M4 18h13", center: "M4 6h16M7 12h10M5.5 18h13", right: "M4 6h16M10 12h10M7 18h13" }, names = { left: tr("A sinistra"), center: tr("Al centro"), right: tr("A destra") };
+    const fields = list.map(([k, label, natural]) => {
+      const key = `${look}.${k}`, box = this._draft.boxes[key] || {}, size = Math.round((box.s || 1) * 100);
+      const align = natural ? `<div class="seg al" role="radiogroup">${Object.keys(bars).map((v) => `<button type="button" role="radio" aria-checked="${(this._draft.align[k] || (look === "sezione" ? "center" : natural)) === v}" data-set="align.${k}" data-val="${v}" title="${names[v]}" aria-label="${names[v]}"><svg class="i" viewBox="0 0 24 24"><path d="${bars[v]}"/></svg></button>`).join("")}</div>` : "";
+      const movable = BOXES.includes(key);
+      const place = movable ? `<div class="line size"><span>${tr("Dimensione")}</span><input type="range" min="60" max="160" step="5" value="${size}" data-size="${key}" aria-label="${tr("Dimensione")}: ${label}"><output>${size}%</output></div>${box.x === undefined ? "" : `<button type="button" class="btn" data-home="${key}">${tr("Rimetti al suo posto")}</button>`}` : "";
+      return align || place ? this._field(label, align + place) : "";
+    }).join("");
+    if (!fields) return "";
+    return `<h4>${tr("Riquadri sul disegno")}</h4><div class="box"><div class="form">${fields}<p class="help wide">${tr("Trascina un riquadro nell'anteprima per spostarlo: la posizione si salva appena lo lasci.")}</p></div></div>`;
+  }
+
+  /* posizione lasciata col mouse: si salva subito, senza salvare le altre modifiche in sospeso */
+  async _moved({ key, x, y }) {
+    const place = (config) => ({ ...config, boxes: { ...config.boxes, [key]: { ...config.boxes[key], x, y } } });
+    this._draft = place(this._draft);
+    this._render();
+    try {
+      await saveConfig(this._hass, normalizeConfig(place(this._saved)));
+      this._status(tr("● Posizione salvata"), "ok");
+    } catch (e) {
+      this._status(tr("Non salvato: {e}", { e: (e && e.message) || e }), "bad");
+    }
+  }
+
+  _texts() {
+    const keys = TEXT_GROUPS[this._page];
+    if (!keys) return "";
+    return `<h4>${tr("Scritte sulla card")}</h4><div class="box"><div class="form">${keys.map((k) => { const shown = esc(tr(k)); return this._field(shown, `<input class="in" data-text="${esc(k)}" value="${esc(this._draft.texts[k] || "")}" placeholder="${shown}" aria-label="${shown}">`); }).join("")}<p class="help wide">${tr("Lascia vuoto per usare la scritta normale. Le parti tra parentesi graffe, come {t}, sono i valori.")}</p></div></div>`;
+  }
+
+  /* Tocco sull'anteprima: apre la sezione giusta, la voce e il campo. */
+  _go({ page, id, field, entity }) {
+    if (entity) ({ page, id, field } = this._where(entity));
+    if (!page) return;
+    this._page = page;
+    this._open = id || null;
+    this._render();
+    const root = this.shadowRoot, section = root.querySelector("section");
+    const el = [...section.querySelectorAll("[data-path],[data-text]")].find((x) => field === `text:${x.dataset.text}` || x.dataset.path === field);
+    if (!el) { section.scrollTop = 0; return; }
+    el.scrollIntoView({ block: "center" });
+    /* sui campi sensore niente fuoco: aprirebbe subito l'elenco */
+    if (!el.dataset.pick) el.focus({ preventScroll: true });
+  }
+
+  _where(entity) {
+    const d = this._draft;
+    for (const [key, page, fields] of [["solar", "sole", ["entity"]], ["loads", "carichi", ["power", "switch"]], ["batteries", "batterie", ["soc", "charge", "discharge", "remaining"]], ["indicators", "stato", ["entity"]]]) {
+      const i = d[key].findIndex((x) => fields.some((f) => x[f] === entity));
+      if (i >= 0) return { page, id: d[key][i].id, field: `${key}.${i}.name` };
+    }
+    if (entity === d.grid.power) return { page: "rete", field: "grid.name" };
+    if (entity === d.home.power) return { page: "rete", field: "home.name" };
+    if (entity === d.battery.power || entity === d.battery.soc) return { page: "batterie", field: "battery.name" };
+    return {};
+  }
+
   /* ---------- valori dal vivo ed elenco delle entità ---------- */
 
   _values() {
@@ -291,6 +358,19 @@ class CasaEnergiaPanel extends HTMLElement {
   _input(e) {
     const t = e.target;
     if (t.dataset.pick) { this._suggest(t, t.value); return; }
+    if (t.dataset.size !== undefined) {
+      const key = t.dataset.size;
+      this._draft.boxes = { ...this._draft.boxes, [key]: { ...this._draft.boxes[key], s: Number(t.value) / 100 } };
+      t.nextElementSibling.textContent = `${t.value}%`;
+      this._changed(false);
+      return;
+    }
+    if (t.dataset.text !== undefined) {
+      if (t.value) this._draft.texts[t.dataset.text] = t.value;
+      else delete this._draft.texts[t.dataset.text];
+      this._changed(false);
+      return;
+    }
     if (!t.dataset.path || t.tagName === "SELECT") return;
     set(this._draft, t.dataset.path, t.dataset.num !== undefined ? (t.value === "" ? null : Number(t.value)) : t.value);
     this._changed(false);
@@ -339,6 +419,12 @@ class CasaEnergiaPanel extends HTMLElement {
     const d = el.dataset;
     if (d.choose !== undefined) { this._pickEntity(el.closest(".pickw").querySelector("input"), d.choose); return; }
     if (d.page) { this._page = d.page; this._open = null; this._render(); this.shadowRoot.querySelector("section").scrollTop = 0; return; }
+    if (d.home) {
+      const { x, y, ...rest } = this._draft.boxes[d.home] || {};
+      this._draft.boxes = { ...this._draft.boxes, [d.home]: rest };
+      this._changed();
+      return;
+    }
     if (d.flip) { set(this._draft, d.flip, !get(this._draft, d.flip)); this._changed(); return; }
     if (d.set) { set(this._draft, d.set, d.val); this._changed(); return; }
     if (d.order) {
@@ -393,9 +479,15 @@ class CasaEnergiaPanel extends HTMLElement {
   /* Sceglie plancia e vista e aggiunge la card in cima; "Annulla modifica" rimette la plancia com'era. */
   async _place() {
     const box = document.createElement("dialog");
-    box.innerHTML = `<h2>${tr("Metti nella plancia")}</h2><p class="lead">${tr("La card viene aggiunta in cima alla vista scelta. Le altre card non vengono toccate.")}</p><div class="form" style="padding:0 0 16px">${this._field(tr("Plancia"), '<select class="in" data-dash></select>')}${this._field(tr("Vista"), '<select class="in" data-view></select>')}</div><div class="line"><button type="button" class="btn p" value="add" disabled>${tr("Aggiungi")}</button><button type="button" class="btn" value="undo" hidden>${tr("Annulla modifica")}</button><button type="button" class="btn" value="open" hidden>${tr("Apri la plancia")}</button><button type="button" class="btn" value="no">${tr("Chiudi")}</button></div><p class="note" role="status" style="margin-top:12px"></p>`;
+    box.innerHTML = `<h2>${tr("Metti nella plancia")}</h2><p class="lead">${tr("La card viene aggiunta in cima alla vista scelta. Le altre card non vengono toccate.")}</p><div class="form" style="padding:0 0 16px">${this._field(tr("Plancia"), '<select class="in" data-dash></select>')}${this._field(tr("Vista"), '<select class="in" data-view></select>')}${this._field(tr("Dove"), '<select class="in" data-column></select>')}</div><div class="line"><button type="button" class="btn p" value="add" disabled>${tr("Aggiungi")}</button><button type="button" class="btn" value="undo" hidden>${tr("Annulla modifica")}</button><button type="button" class="btn" value="open" hidden>${tr("Apri la plancia")}</button><button type="button" class="btn" value="no">${tr("Chiudi")}</button></div><p class="note" role="status" style="margin-top:12px"></p>`;
     const dash = box.querySelector("[data-dash]"), view = box.querySelector("[data-view]"), note = box.querySelector(".note"), add = box.querySelector("[value=add]");
     const say = (text, kind = "") => { note.textContent = text; note.className = `note ${kind}`; };
+    const column = box.querySelector("[data-column]");
+    /* colonne della vista scelta: la card può andare in cima a una di queste */
+    const columns = () => {
+      const list = ((config && config.views && config.views[view.value]) || {}).sections || [];
+      column.innerHTML = `<option value="">${tr("In cima alla vista")}</option>${list.map((x, i) => `<option value="${i}">${tr("In cima alla colonna {n}", { n: i + 1 })}</option>`).join("")}`;
+    };
     let config = null, before = null;
     const path = () => dash.value || null;
     const load = async () => {
@@ -405,13 +497,14 @@ class CasaEnergiaPanel extends HTMLElement {
         config = await this._hass.callWS({ type: "lovelace/config", url_path: path(), force: true });
         view.innerHTML = (config.views || []).map((v, i) => `<option value="${i}">${esc(v.title || v.path || `${i + 1}`)}</option>`).join("");
         add.disabled = !view.options.length;
+        columns();
         if (!view.options.length) say(tr(addCard(config, 0).error), "bad");
       } catch {
         say(tr(addCard(null, 0).error), "bad");
       }
     };
     box.addEventListener("close", () => box.remove());
-    box.addEventListener("change", (e) => { e.stopPropagation(); if (e.target === dash) load(); });
+    box.addEventListener("change", (e) => { e.stopPropagation(); if (e.target === dash) load(); if (e.target === view) columns(); });
     box.addEventListener("input", (e) => e.stopPropagation());
     box.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -424,7 +517,7 @@ class CasaEnergiaPanel extends HTMLElement {
       try {
         /* si rilegge subito prima di scrivere, per non cancellare modifiche fatte nel frattempo */
         const now = await this._hass.callWS({ type: "lovelace/config", url_path: path(), force: true });
-        const next = v === "undo" ? { config: before } : addCard(now, Number(view.value));
+        const next = v === "undo" ? { config: before } : addCard(now, Number(view.value), column.value === "" ? null : Number(column.value));
         if (next.error) { say(tr(next.error), "bad"); e.target.disabled = false; return; }
         await this._hass.callWS({ type: "lovelace/config/save", url_path: path(), config: next.config });
         if (v === "add") { before = now; config = next.config; say(tr("Card aggiunta alla plancia."), "ok"); }

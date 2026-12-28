@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 - 2026-12-28
+
+- Toccando un riquadro nell'anteprima si apre la sua sezione, con il campo selezionato.
+- Le scritte della card (spie, stati, titoli) si possono cambiare dalla pagina di gestione.
+- Il testo dei riquadri dei valori si può allineare a sinistra, al centro o a destra.
+- I riquadri sopra il disegno si trascinano nell'anteprima (la posizione si salva al rilascio) e si possono ingrandire o rimpicciolire.
+- **Metti nella plancia** permette di scegliere la colonna.
+
 ## 0.1.2 - 2026-12-28
 
 - Ogni campo dice quale unità serve; l'elenco mostra solo i sensori adatti e avvisa se quello scelto non va bene.
