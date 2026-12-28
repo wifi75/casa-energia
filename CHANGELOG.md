@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10 - 2026-12-28
+
+- Dopo un aggiornamento non serve più svuotare la cache del browser: ogni versione ha il suo indirizzo.
+
 ## 0.1.9 - 2026-12-28
 
 - Tavolozza più leggibile: card oscurata dietro e un riquadro per ogni gruppo di scelte.

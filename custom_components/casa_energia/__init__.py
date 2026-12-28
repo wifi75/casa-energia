@@ -37,8 +37,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     data = hass.data.setdefault(DOMAIN, {})
     data["store"] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     data["config"] = await data["store"].async_load() or {}
+    # La versione sta nel percorso: dopo un aggiornamento cambiano gli indirizzi di tutti i
+    # moduli, anche di quelli importati fra loro, e il browser non riusa le copie vecchie.
+    # L'indirizzo senza versione resta per le pagine aperte prima dell'aggiornamento.
+    manifest = Path(__file__).parent / "manifest.json"
+    text = await hass.async_add_executor_job(manifest.read_text, "utf-8")
+    data["base"] = f"{STATIC_URL}/{json.loads(text)['version']}"
+    frontend_dir = str(Path(__file__).parent / "frontend")
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)]
+        [
+            StaticPathConfig(data["base"], frontend_dir, False),
+            StaticPathConfig(STATIC_URL, frontend_dir, False),
+        ]
     )
     websocket_api.async_register_command(hass, ws_subscribe)
     websocket_api.async_register_command(hass, ws_save)
@@ -47,17 +57,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Carica la card in tutte le plance e aggiunge la pagina di gestione."""
-    manifest = Path(__file__).parent / "manifest.json"
-    text = await hass.async_add_executor_job(manifest.read_text, "utf-8")
-    version = json.loads(text)["version"]
-    card_url = f"{STATIC_URL}/casa-energia-card.js?v={version}"
+    base = hass.data[DOMAIN]["base"]
+    card_url = f"{base}/casa-energia-card.js"
     frontend.add_extra_js_url(hass, card_url)
     hass.data[DOMAIN]["card_url"] = card_url
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_PATH,
         webcomponent_name="casa-energia-panel",
-        module_url=f"{STATIC_URL}/casa-energia-panel.js?v={version}",
+        module_url=f"{base}/casa-energia-panel.js",
         sidebar_title=NAME,
         sidebar_icon="mdi:home-lightning-bolt",
         require_admin=True,
