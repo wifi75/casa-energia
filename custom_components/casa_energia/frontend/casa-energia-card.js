@@ -205,7 +205,9 @@ class CasaEnergiaCard extends HTMLElement {
       }
       copy.style.cssText += ";visibility:hidden;width:max-content;min-width:0;left:0;right:auto";
       el.after(copy);
-      el.style.width = `${copy.offsetWidth + 1}px`;
+      const width = `${copy.offsetWidth + 1}px`;
+      el.style.width = width;
+      el.style.setProperty("--bw", width); // il limite destro dei riquadri spostati usa la larghezza vera
       copy.remove();
     }
   }

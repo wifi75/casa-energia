@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 - 2026-12-28
+
+- Un riquadro trascinato verso destra resta dove lo lasci, invece di tornare indietro.
+
 ## 0.1.16 - 2026-12-28
 
 - Immagini del README aggiornate con i riquadri nuovi.
