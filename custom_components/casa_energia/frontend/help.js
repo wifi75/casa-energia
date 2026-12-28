@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.14", [
+    "Sotto le caselle vuote è scritto quale sensore si sta usando.",
+  ]],
   ["0.1.13", [
     "Immagini della presentazione aggiornate.",
   ]],

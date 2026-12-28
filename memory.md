@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.13 (rilasciata), branch `main`
+- **Aggiornato:** 2026-12-28, versione 0.1.14 (commit locale, non ancora pubblicata), branch `main`
 - **Fatto per ultimo:** nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
 - **In uso:** installata sul Home Assistant di casa (almeno 0.1.12), Card 1 aggiunta alla plancia; nessun errore nel registro
 - **In corso:** niente di aperto nel codice

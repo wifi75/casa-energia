@@ -277,6 +277,9 @@ export const CATALOG = {
   "Tutto quello che si può fare con le card.": ["Everything you can do with the cards.", "Tout ce que permettent les cartes.", "Alles, was die Karten können.", "Todo lo que se puede hacer con las tarjetas."],
   "Versione {v}": ["Version {v}", "Version {v}", "Version {v}", "Versión {v}"],
   "Immagini della presentazione aggiornate.": ["Updated presentation pictures.", "Images de présentation mises à jour.", "Vorschaubilder aktualisiert.", "Imágenes de presentación actualizadas."],
+  "✓ Lascia vuoto: sto già usando {s}.": ["✓ Leave it empty: already using {s}.", "✓ Laissez vide : {s} est déjà utilisé.", "✓ Leer lassen: {s} wird bereits verwendet.", "✓ Déjalo vacío: ya se usa {s}."],
+  "✓ Lascia vuoto: sto già usando la media dei banchi.": ["✓ Leave it empty: already using the average of the packs.", "✓ Laissez vide : la moyenne des bancs est déjà utilisée.", "✓ Leer lassen: Der Mittelwert der Bänke wird bereits verwendet.", "✓ Déjalo vacío: ya se usa la media de los bancos."],
+  "Sotto le caselle vuote è scritto quale sensore si sta usando.": ["Empty fields now say which sensor is being used.", "Les champs vides indiquent le capteur utilisé.", "Leere Felder zeigen, welcher Sensor verwendet wird.", "Las casillas vacías indican qué sensor se usa."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

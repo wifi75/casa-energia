@@ -19,6 +19,7 @@ const CSS = `
 button,input,select,textarea{font:inherit;color:inherit}
 .help-list{padding:14px 20px 14px 38px;line-height:1.55}.help-list li+li{margin-top:7px}
 aside [hidden]{display:none!important}
+.help .auto{color:#15803d;font-weight:600}
 .adds{display:flex;flex-wrap:wrap;gap:8px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
 header h1{font-size:19px}header p{font-size:12.5px;color:var(--mu);margin-top:2px}
@@ -220,8 +221,13 @@ class CasaEnergiaPanel extends HTMLElement {
     const kind = fieldKind(path), id = get(this._draft, path) || "";
     const need = { energy: tr("Serve l'energia prodotta oggi, in kWh (per esempio «produzione di oggi»), non la potenza."), flow: tr("Serve un sensore di potenza (W, kW) o di energia (kWh)."), power: tr("Serve la potenza di adesso, in W o kW (per esempio «potenza attiva»), non l'energia in kWh."), percent: tr("Serve un sensore in percentuale (%)."), voltage: tr("Serve un sensore in volt (V)."), current: tr("Serve un sensore di corrente in ampere (A)."), capacity: tr("Serve la capacità rimasta, in Ah, Wh o kWh.") }[kind];
     const unit = id && this._hass.states[id] ? this._hass.states[id].attributes.unit_of_measurement : "";
+    /* casella vuota ma la card usa lo stesso qualcosa: va detto, altrimenti sembra che manchi */
+    const d = this._draft;
+    const other = id ? "" : { "chart.entity": d.home.power, "chart.entity2": d.grid.power }[path] || "";
+    const named = other && this._hass.states[other] ? `${this._hass.states[other].attributes.friendly_name || other} (${other})` : other;
+    const auto = other ? tr("✓ Lascia vuoto: sto già usando {s}.", { s: named }) : !id && path === "battery.soc" && d.batteries.some((b) => b.soc) ? tr("✓ Lascia vuoto: sto già usando la media dei banchi.") : "";
     const wrong = unitFits(kind, unit) ? "" : `<span class="bad">${esc(tr("⚠ Questo sensore è in {u}: qui non va bene, il valore non viene mostrato.", { u: unit }))}</span>`;
-    return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(id)}" placeholder="${tr("Cerca per nome o entità…")}" autocomplete="off" aria-label="${label}"></div>`, [need ? `<b>${need}</b>` : "", help, wrong].filter(Boolean).join("<br>"), true);
+    return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(id)}" placeholder="${esc(other || tr("Cerca per nome o entità…"))}" autocomplete="off" aria-label="${label}"></div>`, [auto ? `<span class="auto">${esc(auto)}</span>` : "", need ? `<b>${need}</b>` : "", help, wrong].filter(Boolean).join("<br>"), true);
   }
   _text(label, path, help = "", placeholder = "") {
     return this._field(label, `<input class="in" data-path="${path}" value="${esc(get(this._draft, path) ?? "")}" placeholder="${placeholder}" aria-label="${label}">`, help);

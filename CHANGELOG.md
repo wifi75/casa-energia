@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14 - 2026-12-28
+
+- Sotto le caselle sensore vuote è scritto quale sensore si sta già usando.
+
 ## 0.1.13 - 2026-12-28
 
 - Immagini del README aggiornate, con la Card 1.
