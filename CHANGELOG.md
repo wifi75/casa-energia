@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 - 2026-12-28
+
+- La Card 1 senza grafici attivi non compare più sulla plancia; resta visibile nell'anteprima e mentre modifichi la plancia.
+
 ## 0.1.19 - 2026-12-28
 
 - Titolo, orologio e icona in alto spenti di partenza (si riaccendono da **Stile e grafico**): la card è più bassa e il disegno sale.

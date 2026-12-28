@@ -16,6 +16,7 @@ class CasaEnergiaCard1 extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = null;
     this._draft = null;
+    this.connectedWhileHidden = true; // da nascosta resta collegata, così ricompare quando torna un grafico
     listenCharts(this);
     this.shadowRoot.addEventListener("click", (e) => {
       const box = e.composedPath().find((n) => n instanceof Element && n.matches(".gr"));
@@ -28,6 +29,10 @@ class CasaEnergiaCard1 extends HTMLElement {
   getCardSize() { return 2 + 3 * ((this._config && this._config.card1.charts.length) || 1); }
 
   set draft(config) { this.toggleAttribute("preview", !!config); this._draft = config ? normalizeConfig(config) : null; this._render(true); }
+
+  /* Home Assistant lo accende quando modifichi la plancia */
+  set preview(on) { this._editing = !!on; this._render(true); }
+  get preview() { return !!this._editing; }
 
   set hass(hass) {
     this._hass = hass;
@@ -61,6 +66,13 @@ class CasaEnergiaCard1 extends HTMLElement {
         page: "card1", field: `card1.charts.${c.card1.charts.indexOf(x)}.name`,
       }, n).replace('data-id=""', `data-id="${esc(x.id)}"`)).join("");
       body = `${c.card1.title ? `<h2>${esc(c.card1.title)}</h2>` : ""}${boxes ? `<div class="two">${boxes}</div>` : `<p class="none all">${tr("Aggiungi i grafici dalla pagina Casa Energia, sezione Card 1.")}</p>`}`;
+    }
+    /* senza grafici sulla plancia non occupa posto; in anteprima e in modifica resta, per poterla riempire o togliere */
+    const empty = !!c && !c.card1.charts.some((x) => x.show) && !this._editing && !this.hasAttribute("preview");
+    if (empty !== this.hidden) {
+      this.hidden = empty;
+      this.style.display = empty ? "none" : "";
+      this.dispatchEvent(new CustomEvent("card-visibility-changed", { detail: { value: !empty }, bubbles: true, composed: true }));
     }
     if (body === this._html) return;
     this._html = body;

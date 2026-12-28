@@ -286,6 +286,7 @@ export const CATALOG = {
   "Corretto lo sfondo dei riquadri che a volte spariva.": ["Fixed the box background that sometimes disappeared.", "Correction du fond des encadrés qui disparaissait parfois.", "Fehler behoben: Der Feldhintergrund verschwand manchmal.", "Corregido el fondo de los recuadros que a veces desaparecía."],
   "Titolo e orologio in alto": ["Title and clock on top", "Titre et horloge en haut", "Titel und Uhr oben", "Título y reloj arriba"],
   "Card più bassa: titolo e orologio si accendono solo se vuoi, l'ingranaggio sta sotto il disegno.": ["Shorter card: title and clock only if you want them, the gear sits at the bottom of the drawing.", "Carte plus basse : titre et horloge seulement si voulu, l'engrenage est en bas du dessin.", "Niedrigere Karte: Titel und Uhr nur auf Wunsch, das Zahnrad sitzt unten in der Zeichnung.", "Tarjeta más baja: título y reloj solo si quieres, el engranaje está abajo del dibujo."],
+  "La Card 1 senza grafici attivi non compare più sulla plancia.": ["Card 1 with no active charts no longer shows on the dashboard.", "La Card 1 sans graphique actif n'apparaît plus sur le tableau de bord.", "Card 1 ohne aktive Diagramme erscheint nicht mehr im Dashboard.", "La Card 1 sin gráficos activos ya no aparece en el panel."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],
