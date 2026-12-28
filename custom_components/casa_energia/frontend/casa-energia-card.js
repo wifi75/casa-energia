@@ -17,7 +17,7 @@ ${CHART_CSS}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
 :is(.v,.fv){font-variant-numeric:tabular-nums}
-.v{--bw:min(42%,162px);width:var(--bw);max-width:none;overflow-wrap:normal}.v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v{--bw:min(42%,162px);width:max-content;max-width:var(--bw);overflow-wrap:normal}.stage:not([data-sky=notte]) .v.t::before,.v[data-moved]::before{inset:-4px -6px}.v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fv,.fv[data-moved]{width:150px;justify-content:center;white-space:nowrap}.fv.wide,.fv.wide[data-moved]{width:238px}
 .fv{gap:8px;padding:5px 10px;right:auto;left:50%;transform:translateX(-50%)}.fv em{font-style:normal}.fv b{font-size:15px;font-weight:700}.fv .now{color:#ffd23f}.fv>span+s+span{color:#cbd5df}.fv>span+s+span b{color:#fff}.fv s{width:1px;height:14px;background:rgba(255,255,255,.28);text-decoration:none}.fv.wide em{display:none}
 :is(.v,.fv)[data-moved]{right:auto;bottom:auto;max-width:none;transform:none;transform-origin:top left;margin:0}
@@ -178,8 +178,20 @@ class CasaEnergiaCard extends HTMLElement {
         slot.innerHTML = v;
         slot._html = v;
         for (const el of slot.querySelectorAll("[data-place]")) el.style.cssText += `;${el.dataset.place}`;
+        if (k === "over") this._fit(slot, c);
       }
     }
+  }
+
+  /* Lo sfondo segue le scritte. Si allarga quando serve ma non si restringe, per non ballare a ogni valore. */
+  _fit(slot, c) {
+    const setup = JSON.stringify([this.offsetWidth, c.look, c.boxes, c.texts, c.solar, c.battery.name, c.grid.name, c.home.name, this._lang]);
+    if (setup !== this._setup) { this._setup = setup; this._wide = {}; }
+    slot.querySelectorAll(".v").forEach((el, i) => {
+      const key = el.dataset.box || i, before = this._wide[key] || 0;
+      if (before) el.style.minWidth = `${before}px`;
+      this._wide[key] = Math.max(before, el.offsetWidth);
+    });
   }
 
   _build() {

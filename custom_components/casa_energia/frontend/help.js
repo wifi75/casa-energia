@@ -3,6 +3,7 @@
 export const NEWS = [
   ["0.1.14", [
     "Sotto le caselle vuote è scritto quale sensore si sta usando.",
+    "Lo sfondo dei riquadri sul disegno segue le scritte.",
   ]],
   ["0.1.13", [
     "Immagini della presentazione aggiornate.",

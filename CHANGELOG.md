@@ -3,6 +3,7 @@
 ## 0.1.14 - 2026-12-28
 
 - Sotto le caselle sensore vuote è scritto quale sensore si sta già usando.
+- Lo sfondo scuro dei riquadri sul disegno segue le scritte, con bordi ridotti.
 
 ## 0.1.13 - 2026-12-28
 
