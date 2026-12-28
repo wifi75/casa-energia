@@ -40,6 +40,8 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 A second card (`custom:casa-energia-card1`) with charts only, one below the other: consumption, grid import, production, heat pump or any power or energy sensor. Each one has its own name, sensor, period (24 hours, 7 days, 30 days), colour and order, and can be hidden. Set it up in **Casa Energia → Card 1**; add it to a dashboard with **Put on dashboard**. Multi-day periods use Home Assistant statistics.
 
+![Card 1](docs/immagini/en/card-1.png)
+
 In the management page, **What's new** and **What you can do** list the changes of each version and every feature.
 
 ## Installation

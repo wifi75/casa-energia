@@ -276,6 +276,7 @@ export const CATALOG = {
   "Cosa è cambiato, versione per versione.": ["What changed, version by version.", "Les changements, version par version.", "Was sich geändert hat, Version für Version.", "Qué ha cambiado, versión a versión."],
   "Tutto quello che si può fare con le card.": ["Everything you can do with the cards.", "Tout ce que permettent les cartes.", "Alles, was die Karten können.", "Todo lo que se puede hacer con las tarjetas."],
   "Versione {v}": ["Version {v}", "Version {v}", "Version {v}", "Versión {v}"],
+  "Immagini della presentazione aggiornate.": ["Updated presentation pictures.", "Images de présentation mises à jour.", "Vorschaubilder aktualisiert.", "Imágenes de presentación actualizadas."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.13", [
+    "Immagini della presentazione aggiornate.",
+  ]],
   ["0.1.12", [
     "Nuova card «Card 1»: i grafici che vuoi, uno sotto l'altro (consumi, prelievi, produzione, pompa di calore o altro), per 24 ore, 7 giorni o 30 giorni.",
     "Riquadro FV rinnovato: potenza di adesso e produzione di oggi in kWh.",

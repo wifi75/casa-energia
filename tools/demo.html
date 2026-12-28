@@ -26,7 +26,7 @@ let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
   sky: night ? "night" : "day",
   solar_today: "sensor.fv_oggi",
-  card1: { charts: [{ id: "a", name: N.prese, entity: "sensor.casa", color: "#ffd166" }, { id: "b", name: "7", entity: "sensor.prelievo_kwh", period: "7d", color: "#a5b4fc" }, { id: "c", name: "30", entity: "sensor.pdc", period: "30d", color: "#ff8a3c" }] },
+  card1: { charts: [{ id: "a", name: it ? "Consumi" : "Consumption", entity: "sensor.casa", color: "#ffd166" }, { id: "b", name: it ? "Prelievi, 7 giorni" : "Grid import, 7 days", entity: "sensor.prelievo_kwh", period: "7d", color: "#a5b4fc" }, { id: "c", name: it ? "Pompa di calore, 30 giorni" : "Heat pump, 30 days", entity: "sensor.pdc", period: "30d", color: "#ff8a3c" }] },
 });
 const listeners = [];
 window.calls = [];

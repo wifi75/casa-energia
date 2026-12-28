@@ -40,6 +40,8 @@ L'interfaccia è disponibile in **italiano, inglese, francese, tedesco e spagnol
 
 Una seconda card (`custom:casa-energia-card1`) con soli grafici, uno sotto l'altro: consumi, prelievi, produzione, pompa di calore o qualsiasi sensore di potenza o energia. Per ognuno scegli nome, sensore, periodo (24 ore, 7 giorni, 30 giorni), colore e ordine, e puoi nasconderlo. Si configura in **Casa Energia → Card 1**; si aggiunge alla plancia con **Metti nella plancia**. I periodi di più giorni usano le statistiche di Home Assistant.
 
+![Card 1](docs/immagini/card-1.png)
+
 Nella pagina di gestione le voci **Novità** e **Cosa puoi fare** elencano i cambiamenti di ogni versione e tutte le funzioni.
 
 ## Installazione

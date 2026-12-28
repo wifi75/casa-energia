@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13 - 2026-12-28
+
+- Immagini del README aggiornate, con la Card 1.
+
 ## 0.1.12 - 2026-12-28
 
 - Nuova card **Card 1**: grafici a scelta uno sotto l'altro (24 ore, 7 o 30 giorni), con nome, sensore, colore e ordine.
