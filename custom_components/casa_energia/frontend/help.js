@@ -1,6 +1,10 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.24", [
+    "Colore a scelta per l’unità esterna della pompa di calore.",
+    "Nella casa 3D i tubi entrano dal fianco sinistro della pompa di calore.",
+  ]],
   ["0.1.23", [
     "Casa 3D più grande, con il tetto pieno di pannelli, la pompa di calore girata e la batteria appoggiata al muro.",
     "Nuovi, tutti facoltativi: bollitore in casa, due climatizzatori, colonnina di ricarica.",

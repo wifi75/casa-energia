@@ -168,7 +168,7 @@ class CasaEnergiaCard extends HTMLElement {
     }
 
     /* Il disegno si rifà solo quando cambia qualcosa di visibile, così le animazioni non ripartono. */
-    const sig = JSON.stringify([m.guard, m.tank && [m.tank.on, Math.round(m.tank.temp ?? -1)], c.car_color, c.charger, c.clima, c.look === "casa" ? m.loads.filter((l) => l.kind === "car").map((l) => Math.round((l.w ?? -100) / 100)) : 0, c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
+    const sig = JSON.stringify([m.guard, m.tank && [m.tank.on, Math.round(m.tank.temp ?? -1)], c.car_color, c.pdc.color, c.charger, c.clima, c.look === "casa" ? m.loads.filter((l) => l.kind === "car").map((l) => Math.round((l.w ?? -100) / 100)) : 0, c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
       m.grid && m.grid.dir, m.battery && [m.battery.dir, m.banks.map((b) => Math.round((b.level || 0) / 4)), Math.round(m.battery.soc || 0)],
       m.loads.map((l) => [l.kind, l.active]), m.home && m.home.w > 10, c.look === "schema" ? [m.solar.map((x) => x.w), m.grid, m.home, m.battery && [m.battery.w, m.battery.soc]] : 0,
       c.look === "sezione" ? m.loads.filter((l) => l.kind === "plug").map((l) => Math.round((l.w || 0) / 20)) : 0, c.texts, c.look === "schema" ? [c.grid.name, c.home.name, c.battery.name] : 0]);

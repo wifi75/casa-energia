@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.24 - 2026-12-28
+
+- Colore a scelta per l'unità esterna della pompa di calore (pagina **Pompa di calore**).
+- Nella Casa 3D i tubi entrano dal fianco sinistro dell'unità esterna, non più davanti alla griglia.
+- Il cartellino «in carica» non copre più la potenza della colonnina.
+
 ## 0.1.23 - 2026-12-28
 
 - **Casa 3D** rifatta: disegno più grande nella stessa card, tetto pieno di pannelli, pompa di calore girata al bordo del pavimento, batteria appoggiata al muro (senza la vetrata).

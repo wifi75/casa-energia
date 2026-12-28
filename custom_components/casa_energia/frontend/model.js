@@ -20,6 +20,7 @@ export function moonPath(f) {
 }
 
 export const CAR_COLORS = [["#d92f40", "Rosso"], ["#e3e8ec", "Bianco"], ["#2b3139", "Nero"], ["#8a949e", "Grigio"], ["#2b6fc4", "Blu"], ["#2f8f63", "Verde"]];
+export const PDC_COLORS = [["", "Originale"], ["#ffffff", "Bianco"], ["#d9c49a", "Beige"], ["#6b737d", "Antracite"], ["#3a4047", "Nero"], ["#d9475a", "Rosso"], ["#4a8bd9", "Blu"], ["#4fae82", "Verde"]];
 export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
 export const KINDS = [["generic", "Generico"], ["plug", "Prese"], ["pdc", "Pompa di calore"], ["car", "Auto"], ["wash", "Lavatrice"], ["dry", "Asciugatrice"], ["dish", "Lavastoviglie"], ["lamp", "Luci / giardino"], ["clima", "Climatizzatore"]];
 export const KIND_COLOR = { generic: "#94a3b8", plug: "#5aa9ff", pdc: "#ff8a3c", car: "#22d3ee", wash: "#f472b6", dry: "#a78bfa", dish: "#c084fc", lamp: "#a3e635", clima: "#2dd4bf" };
@@ -111,7 +112,7 @@ export function normalizeConfig(raw) {
       soc_method: bat.soc_method === "voltage" ? "voltage" : "soc", current: str(bat.current), full_v: num(bat.full_v, 55), full_a: num(bat.full_a, 12), v_empty: num(bat.v_empty, 48), v_full: num(bat.v_full, 55) },
     grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage) },
     home: { name: str(home.name), power: str(home.power) },
-    pdc: { mode: str(pdc.mode), indoor: pdc.indoor === true, dhw: str(pdc.dhw), temp: str(pdc.temp) },
+    pdc: { color: pick(pdc.color, PDC_COLORS), mode: str(pdc.mode), indoor: pdc.indoor === true, dhw: str(pdc.dhw), temp: str(pdc.temp) },
     loads: list(c.loads, (x) => {
       const kind = pick(x.kind, KINDS);
       return { kind, group: str(x.group), icon: str(x.icon), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : KIND_COLOR[kind], power: str(x.power), switch: str(x.switch), threshold: num(x.threshold, 5), confirm: x.confirm !== false };

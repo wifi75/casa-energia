@@ -102,12 +102,22 @@ function tank(t, prefix) {
   return `${o}</g>`;
 }
 
+/* Colore dell'unità esterna: una velatura sulle tre facce, che lascia vedere griglia e ombre.
+   Il bianco schiarisce (screen), gli altri colori tingono (multiply). Le misure sono quelle di art.js. */
+function paint(color) {
+  if (!color) return "";
+  const x0 = 172, x1 = 211, y0 = -18, y1 = 7.3, h = 44.8, white = color === "#ffffff";
+  const style = `style="mix-blend-mode:${white ? "screen" : "multiply"}"`, fill = white ? "#77808a" : color;
+  return `<g class="tint">${poly(fill, [P(x0, y1), P(x1, y1), P(x1, y1, h), P(x0, y1, h)], style)}${poly(fill, [P(x1, y0), P(x1, y1), P(x1, y1, h), P(x1, y0, h)], style)}${poly(fill, [P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], style)}</g>`;
+}
+
 /* tubi a terra fra la casa e la pompa di calore: mandata e ritorno */
 function pipes(m, indoor) {
   const on = m.pdc.active;
   return [[5, "#3b82f6", true], [0, "#e5484d", false]].map(([off, color, back]) => {
     const start = indoor ? [P(100 + off, 162, 9), P(100 + off, 163 + off, 3)] : [P(98 + off, 151, 4), P(98 + off, 156 + off, 3)];
-    const d = path([...start, P(130 + off, 156 + off, 3), P(130 + off, 4 + off, 3), P(174, off - 2, 6)]);
+    /* finiscono sullo spigolo sinistro dell'unità (x - y = 165): entrano dal fianco, non dalla griglia */
+    const d = path([...start, P(130 + off, 156 + off, 3), P(130 + off, off - 4, 3), P(148 + off, off - 4, 3), P(161 + off, off - 4, 10)]);
     return line(d, "#10161c", 6) + line(d, on ? color : C.off, 4.2) + (on ? line(d, "#fff", 1.5, `class="ff${back ? " rev" : ""}" stroke-dasharray="3 13" opacity=".85"`) : "");
   }).join("");
 }
@@ -190,7 +200,7 @@ function charge(load, cfg, prefix) {
     o += onRight(face, `<rect x="-3" y="-5" width="6" height="9" rx="1" fill="#10161c"/><path d="M.5-3.5-1.500 0H0L-.5 2.500 1.800-1H.3Z" fill="${on ? C.car : "#56636f"}"${on ? ' class="blink"' : ""}/>`);
     if (load.w !== null) { const p = fmtPower(load.w); o += tag(P(px + 12, py + 16, -4), `${p.n} ${p.u}`, on ? C.car : "#8d99a6"); }
   }
-  if (on) o += tag(P(cx + 46, cy + 113, -3), `⚡ ${say(cfg, "in carica")}`, "#4ade80", "polsa");
+  if (on) o += tag(P(cx + 46, cy + 113, 9), `⚡ ${say(cfg, "in carica")}`, "#4ade80", "polsa");
   return `${o}</g>`;
 }
 
@@ -202,7 +212,7 @@ export function casa(m, cfg, prefix) {
     extra += pylon(42, 318, 0.66) + flow(`M42 338C46 372 60 352 ${f(gin[0])} ${f(gin[1])}`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
       + `<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 .52 0 1 ${f(gin[0])} ${f(gin[1])})" fill="#cbd4dc" stroke="#6d7985"/>`;
   }
-  if (m.pdc) extra += pipes(m, indoor);
+  if (m.pdc) extra += paint(cfg.pdc.color) + pipes(m, indoor);
   if (indoor) extra += tank(m.tank, prefix);
   if (cfg.clima) m.loads.filter((l) => l.kind === "clima").slice(0, 2).forEach((unit, i) => { extra += clima(unit, i ? 43 : 139); });
   if (levels.length) extra += battery(m, levels, cfg.battery.soc || cfg.battery.power);

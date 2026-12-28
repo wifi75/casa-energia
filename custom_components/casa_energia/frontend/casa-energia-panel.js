@@ -1,7 +1,7 @@
 /* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
 import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
-import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, CAR_COLORS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, CAR_COLORS, PDC_COLORS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
 import { addCard, CARD_TYPE } from "./dashboard.js";
@@ -280,6 +280,7 @@ class CasaEnergiaPanel extends HTMLElement {
   _page_pdc() {
     return this._head(tr("Pompa di calore"), tr("Con una pompa di calore configurata compaiono l'unità esterna e il pavimento che scalda."), this._draft.loads.some((l) => l.kind === "pdc") ? "" : "loads:pdc", tr("Aggiungi pompa di calore")) + this._loadList((l) => l.kind === "pdc")
       + `<h4>${tr("Cosa sta facendo")}</h4><div class="box"><div class="form">${this._entity(tr("Sensore della funzione operativa"), "pdc.mode", ANY, tr("Se vale «dhw» la card mostra che sta scaldando l'acqua."))}</div></div>`
+      + `<h4>${tr("Colore dell’unità esterna")}</h4>${this._seg("pdc.color", PDC_COLORS)}`
       + `<h4>${tr("Unità interna nel disegno")}</h4><div style="margin-bottom:14px">${this._switch(tr("Bollitore dell’acqua calda al posto della porta"), "pdc.indoor")}</div><div class="box"><div class="form">${this._entity(tr("Sensore dell’acqua calda"), "pdc.dhw", ["binary_sensor", "input_boolean", "switch", "sensor"], tr("Acceso = sta scaldando l'acqua. Se vuoto si usa la funzione operativa."))}${this._entity(tr("Temperatura dell’acqua calda"), "pdc.temp", ["sensor"])}</div></div>`;
   }
   _page_sole() {
