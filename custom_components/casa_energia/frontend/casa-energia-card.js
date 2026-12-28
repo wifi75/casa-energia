@@ -46,6 +46,10 @@ const CHART_THUMBS = {
 };
 
 let serial = 0;
+/* Impianto di esempio per le miniature, finché non ci sono sensori configurati. */
+const SAMPLE = normalizeConfig({ solar: [{ entity: "sensor.s1" }, { entity: "sensor.s2" }], battery: { power: "sensor.b", soc: "sensor.soc" }, batteries: [{ soc: "sensor.soc" }, { soc: "sensor.soc" }], grid: { power: "sensor.g" }, home: { power: "sensor.h" }, loads: [{ kind: "pdc", power: "sensor.p" }, { kind: "car", power: "sensor.p" }, { kind: "wash", power: "sensor.p" }] });
+const SAMPLE_STATES = Object.fromEntries(Object.entries({ s1: 2100, s2: 3300, b: -2100, soc: 73, g: -420, h: 2850, p: 900 }).map(([k, v]) => [`sensor.${k}`, { state: String(v), attributes: {} }]));
+
 const read = () => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch { return {}; } };
 const bold = (p) => `<b>${p.n}<u>${p.u}</u></b>`;
 
@@ -334,10 +338,12 @@ class CasaEnergiaCard extends HTMLElement {
   /* Miniatura vera di uno stile, con i valori di adesso (usata anche dalla pagina di gestione). */
   thumb(look, prefix) {
     if (!this._model) return '<span class="th"></span>';
-    const c = { ...this._c, look };
-    const { style, ...attrs } = this._attrs(c, this._model);
-    const svg = drawScene(this._model, c, prefix).replace(/viewBox="0 0 420 \d+"/, `viewBox="${CROP[look]}" preserveAspectRatio="xMidYMid ${look === "schema" ? "meet" : "slice"}"`);
-    return `<span class="th scn mini${this._model.pdc ? "" : " no-unit"}" ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")} style="${style}">${svg}</span>`;
+    const empty = !this._model.solar.length && !this._model.battery && !this._model.grid;
+    const c = { ...(empty ? { ...SAMPLE, sky: this._c.sky } : this._c), look };
+    const m = empty ? computeModel(c, SAMPLE_STATES, Date.now()) : this._model;
+    const { style, ...attrs } = this._attrs(c, m);
+    const svg = drawScene(m, c, prefix).replace(/viewBox="0 0 420 \d+"/, `viewBox="${CROP[look]}" preserveAspectRatio="xMidYMid ${look === "schema" ? "meet" : "slice"}"`);
+    return `<span class="th scn mini${m.pdc ? "" : " no-unit"}" ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")} style="${style}">${svg}</span>`;
   }
 
   _pop() {

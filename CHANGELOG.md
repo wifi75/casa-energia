@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 - 2026-12-28
+
+- Pulsante **Metti nella plancia** nella pagina di gestione: aggiunge la card in cima alla vista scelta, con possibilità di annullare.
+- Le miniature degli stili usano un impianto di esempio finché non ci sono sensori configurati.
+
 ## 0.1.0 - 2026-12-28
 
 Prima versione. Autore: Tiziano Cassone.

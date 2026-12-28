@@ -72,7 +72,9 @@ Open **Casa Energia** in the sidebar (administrators only), pick your sensors an
 
 ### 5. Add the card
 
-In your dashboard: **Edit → Add card → Casa Energia**. Or in YAML:
+On the Casa Energia page press **Add to dashboard**, choose dashboard and view, then **Add**. The card goes to the top; other cards are not touched and you can undo.
+
+By hand, in your dashboard: **Edit → Add card → Casa Energia**. Or in YAML:
 
 ```yaml
 type: custom:casa-energia-card

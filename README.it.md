@@ -72,7 +72,9 @@ Apri **Casa Energia** nel menu laterale (solo amministratori), scegli i sensori 
 
 ### 5. Aggiungere la card
 
-Nella plancia: **Modifica → Aggiungi scheda → Casa Energia**. Oppure in YAML:
+Nella pagina Casa Energia premi **Metti nella plancia**, scegli plancia e vista, poi **Aggiungi**. La card va in cima; le altre non vengono toccate e puoi annullare.
+
+A mano, nella plancia: **Modifica → Aggiungi scheda → Casa Energia**. Oppure in YAML:
 
 ```yaml
 type: custom:casa-energia-card

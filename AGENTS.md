@@ -9,6 +9,7 @@ Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotov
 | `custom_components/casa_energia/` | Integrazione Python: registra card e pagina, salva la configurazione |
 | `custom_components/casa_energia/frontend/model.js` | Configurazione e calcoli, senza DOM |
 | `…/draw.js` | I tre disegni |
+| `…/dashboard.js` | Aggiunge la card a una plancia |
 | `…/casa-energia-card.js`, `…/casa-energia-panel.js` | Card e pagina di gestione |
 | `…/art.js` | **Generato**: non modificarlo a mano |
 | `tools/` | Estrazione della grafica, prova in browser, sorgente dell'icona |

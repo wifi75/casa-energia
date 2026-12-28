@@ -4,6 +4,7 @@ import { esc, SCENE_STYLE } from "./art.js";
 import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower } from "./model.js";
 import { icon } from "./draw.js";
 import { watchConfig, saveConfig } from "./store.js";
+import { addCard } from "./dashboard.js";
 import { tr, setLang, langOf } from "./i18n.js";
 
 const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"]];
@@ -150,7 +151,7 @@ class CasaEnergiaPanel extends HTMLElement {
   _render() {
     const root = this.shadowRoot, note = this._note || { text: "", kind: "" };
     const scroll = root.querySelector("section").scrollTop;
-    root.querySelector("header").innerHTML = `<button type="button" class="btn menu" data-act="menu">☰</button><div><h1>Casa Energia</h1><p>${tr("Gestione della card: sensori, carichi e aspetto")}</p></div><span class="sp"></span><span class="note ${note.kind}" role="status">${esc(note.text)}</span><button type="button" class="btn" data-act="export">${tr("Copia configurazione")}</button><button type="button" class="btn" data-act="import">${tr("Importa")}</button><button type="button" class="btn" data-act="back">← ${tr("Indietro")}</button><button type="button" class="btn p" data-act="save" ${this._dirty ? "" : "disabled"}>${tr("Salva")}</button>`;
+    root.querySelector("header").innerHTML = `<button type="button" class="btn menu" data-act="menu">☰</button><div><h1>Casa Energia</h1><p>${tr("Gestione della card: sensori, carichi e aspetto")}</p></div><span class="sp"></span><span class="note ${note.kind}" role="status">${esc(note.text)}</span><button type="button" class="btn" data-act="place">${tr("Metti nella plancia")}</button><button type="button" class="btn" data-act="export">${tr("Copia configurazione")}</button><button type="button" class="btn" data-act="import">${tr("Importa")}</button><button type="button" class="btn" data-act="back">← ${tr("Indietro")}</button><button type="button" class="btn p" data-act="save" ${this._dirty ? "" : "disabled"}>${tr("Salva")}</button>`;
     const counts = this._counts();
     root.querySelector("nav").innerHTML = NAV.map((n) => (n.length === 1 ? `<small>${tr(n[0])}</small>` : `<button type="button" data-page="${n[0]}" class="${n[0] === this._page ? "on" : ""}">${icon(n[1] === "sezione" ? "home" : n[1])}${tr(n[2])}${counts[n[0]] ? `<em>${counts[n[0]]}</em>` : ""}</button>`)).join("");
     root.querySelector("section").innerHTML = this[`_page_${this._page}`]();
@@ -381,6 +382,64 @@ class CasaEnergiaPanel extends HTMLElement {
       history.back();
     } else if (act === "menu") this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
     else if (act === "export" || act === "import") this._dialog(act);
+    else if (act === "place") this._place();
+  }
+
+  /* Sceglie plancia e vista e aggiunge la card in cima; "Annulla modifica" rimette la plancia com'era. */
+  async _place() {
+    const box = document.createElement("dialog");
+    box.innerHTML = `<h2>${tr("Metti nella plancia")}</h2><p class="lead">${tr("La card viene aggiunta in cima alla vista scelta. Le altre card non vengono toccate.")}</p><div class="form" style="padding:0 0 16px">${this._field(tr("Plancia"), '<select class="in" data-dash></select>')}${this._field(tr("Vista"), '<select class="in" data-view></select>')}</div><div class="line"><button type="button" class="btn p" value="add" disabled>${tr("Aggiungi")}</button><button type="button" class="btn" value="undo" hidden>${tr("Annulla modifica")}</button><button type="button" class="btn" value="open" hidden>${tr("Apri la plancia")}</button><button type="button" class="btn" value="no">${tr("Chiudi")}</button></div><p class="note" role="status" style="margin-top:12px"></p>`;
+    const dash = box.querySelector("[data-dash]"), view = box.querySelector("[data-view]"), note = box.querySelector(".note"), add = box.querySelector("[value=add]");
+    const say = (text, kind = "") => { note.textContent = text; note.className = `note ${kind}`; };
+    let config = null, before = null;
+    const path = () => dash.value || null;
+    const load = async () => {
+      config = null; add.disabled = true; view.innerHTML = ""; say("");
+      box.querySelector("[value=undo]").hidden = box.querySelector("[value=open]").hidden = true;
+      try {
+        config = await this._hass.callWS({ type: "lovelace/config", url_path: path(), force: true });
+        view.innerHTML = (config.views || []).map((v, i) => `<option value="${i}">${esc(v.title || v.path || `${i + 1}`)}</option>`).join("");
+        add.disabled = !view.options.length;
+        if (!view.options.length) say(tr(addCard(config, 0).error), "bad");
+      } catch {
+        say(tr(addCard(null, 0).error), "bad");
+      }
+    };
+    box.addEventListener("close", () => box.remove());
+    box.addEventListener("change", (e) => { e.stopPropagation(); if (e.target === dash) load(); });
+    box.addEventListener("input", (e) => e.stopPropagation());
+    box.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const v = e.target.value;
+      if (e.target.tagName !== "BUTTON") return;
+      if (v === "no") box.close();
+      if (v === "open") { box.close(); history.pushState(null, "", `/${dash.value || "lovelace"}/${config.views[view.value].path || view.value}`); window.dispatchEvent(new CustomEvent("location-changed")); }
+      if (v !== "add" && v !== "undo") return;
+      e.target.disabled = true;
+      try {
+        /* si rilegge subito prima di scrivere, per non cancellare modifiche fatte nel frattempo */
+        const now = await this._hass.callWS({ type: "lovelace/config", url_path: path(), force: true });
+        const next = v === "undo" ? { config: before } : addCard(now, Number(view.value));
+        if (next.error) { say(tr(next.error), "bad"); e.target.disabled = false; return; }
+        await this._hass.callWS({ type: "lovelace/config/save", url_path: path(), config: next.config });
+        if (v === "add") { before = now; config = next.config; say(tr("Card aggiunta alla plancia."), "ok"); }
+        else { say(tr("Plancia rimessa com'era.")); add.disabled = false; }
+        box.querySelector("[value=undo]").hidden = box.querySelector("[value=open]").hidden = v !== "add";
+        box.querySelector("[value=undo]").disabled = false;
+      } catch (err) {
+        say(tr("Non salvato: {e}", { e: (err && err.message) || err }), "bad");
+        e.target.disabled = false;
+      }
+    });
+    this.shadowRoot.appendChild(box);
+    box.showModal();
+    let list = [];
+    try { list = await this._hass.callWS({ type: "lovelace/dashboards/list" }); } catch { /* resta la plancia predefinita */ }
+    const all = [...list.filter((d) => d.mode !== "yaml").map((d) => [d.url_path, d.title || d.url_path]), ...(list.some((d) => d.url_path === "lovelace") ? [] : [["", tr("Plancia predefinita")]])];
+    dash.innerHTML = all.map(([u, t]) => `<option value="${esc(u)}">${esc(t)}</option>`).join("");
+    const main = this._hass.panels && this._hass.defaultPanel;
+    if (all.some(([u]) => u === main)) dash.value = main;
+    await load();
   }
 
   _dialog(kind) {
