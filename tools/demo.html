@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Casa Energia: prova senza Home Assistant</title>
+<style>body{margin:0;background:#070b10;font-family:system-ui}#c{width:420px;padding:10px}ha-card{display:block}</style>
+<div id="c"></div>
+<script type="module">
+// ?vista=card|panel&look=casa|sezione|schema&caso=giorno|notte|vuoto  (dati inventati)
+import "../custom_components/casa_energia/frontend/casa-energia-panel.js";
+import { normalizeConfig } from "../custom_components/casa_energia/frontend/model.js";
+const q = new URLSearchParams(location.search), night = q.get("caso") === "notte";
+const s = (state, unit = "W", friendly_name) => ({ state: String(state), attributes: { unit_of_measurement: unit, friendly_name } });
+const states = {};
+const add = (id, v, unit, name) => { states[id] = { entity_id: id, ...s(v, unit, name) }; };
+add("sensor.fv_a", night ? 0 : 2100, "W", "Inverter A"); add("sensor.fv_b", night ? 0 : 3.32, night ? "W" : "kW", "Inverter B");
+add("sensor.rete", night ? 60 : -420, "W", "Contatore"); add("sensor.rete_v", 398.6, "V", "Tensione rete");
+add("sensor.bat", night ? 1480 : -2150, "W", "Potenza batterie"); add("sensor.bat_v", 53.2, "V", "Tensione batterie");
+add("sensor.b1", night ? 60 : 74, "%", "Banco 1"); add("sensor.b2", night ? 56 : 71, "%", "Banco 2");
+add("sensor.casa", night ? 1540 : 2850, "W", "Consumo casa"); add("sensor.pdc", 1240, "W", "Pompa di calore");
+add("sensor.prese", 610, "W", "Prese"); add("sensor.lav", night ? 0 : 480, "W", "Lavatrice"); add("sensor.asc", 1, "W", "Asciugatrice");
+add("sensor.auto", 0, "W", "Auto potenza"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
+let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
+  look: q.get("look") || "casa", chart: { show: true },
+  solar: [{ name: "Impianto A", entity: "sensor.fv_a" }, { name: "Impianto B", entity: "sensor.fv_b" }],
+  batteries: [{ soc: "sensor.b1" }, { soc: "sensor.b2" }],
+  battery: { power: "sensor.bat", voltage: "sensor.bat_v", capacity_kwh: 30.72 },
+  grid: { power: "sensor.rete", voltage: "sensor.rete_v" }, home: { power: "sensor.casa" },
+  loads: [["PDC", "pdc", "sensor.pdc"], ["Prese", "plug", "sensor.prese"], ["Lavatrice", "wash", "sensor.lav", "switch.lav"], ["Asciugatrice", "dry", "sensor.asc", "switch.asc"], ["Auto", "car", "sensor.auto"]].map(([name, kind, power, sw]) => ({ id: kind, name, kind, power, switch: sw })),
+  sky: night ? "night" : "day",
+});
+const listeners = [];
+window.calls = [];
+const hass = {
+  states, user: { is_admin: true }, config: { time_zone: "Europe/Rome" },
+  connection: { subscribeMessage: async (fn) => { listeners.push(fn); fn({ config }); return () => {}; } },
+  callWS: async (m) => {
+    window.calls.push(m);
+    if (m.type === "casa_energia/save") { config = m.config; listeners.forEach((fn) => fn({ config })); return null; }
+    const now = Date.now();
+    return { [m.entity_ids[0]]: Array.from({ length: 289 }, (_, i) => ({ lu: (now - (288 - i) * 300000) / 1000, s: String(Math.round(500 + 2500 * Math.exp(-(((i - 90) / 14) ** 2)) + 3000 * Math.exp(-(((i - 220) / 11) ** 2)) + 90 * Math.sin(i * 1.7))) })) };
+  },
+  callService: async (...a) => { window.calls.push(a); },
+};
+const panel = q.get("vista") === "panel";
+const el = document.createElement(panel ? "casa-energia-panel" : "casa-energia-card");
+if (panel) { document.getElementById("c").remove(); document.body.appendChild(el); } else { el.setConfig({}); document.getElementById("c").appendChild(el); }
+el.hass = hass;
+window.hass = hass; window.el = el;
+</script>

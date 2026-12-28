@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Casa Energia",
+        "description": "Aggiunge la card energia e la sua pagina di gestione. I sensori si scelgono nella pagina Casa Energia del menu laterale."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Già configurata."
+    }
+  }
+}

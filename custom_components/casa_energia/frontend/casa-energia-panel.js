@@ -1,0 +1,418 @@
+/* Pagina di gestione: sezioni a sinistra, impostazioni al centro, anteprima dal vivo a destra. */
+import "./casa-energia-card.js";
+import { esc, SCENE_STYLE } from "./art.js";
+import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower } from "./model.js";
+import { icon } from "./draw.js";
+import { watchConfig, saveConfig } from "./store.js";
+
+const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"]];
+const POWER = ["sensor", "number", "input_number"], SHOWN = ["sensor", "number", "input_number", "binary_sensor", "cover", "lock", "climate", "person", "input_boolean", "counter"], SWITCH = ["switch", "input_boolean", "light", "fan"], ANY = ["sensor", "binary_sensor", "climate", "select", "input_select", "water_heater"];
+
+const CSS = `
+*{box-sizing:border-box;margin:0;padding:0}
+:host{display:grid;grid-template-rows:auto 1fr;height:100vh;background:var(--primary-background-color,#f3f5f8);color:var(--primary-text-color,#16202b);font-family:var(--paper-font-body1_-_font-family,Roboto,system-ui,sans-serif);font-size:14px;--card:var(--card-background-color,#fff);--line:var(--divider-color,#e3e8ee);--mu:var(--secondary-text-color,#64748b);--ac:#1668dc}
+.i,svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:19px}header p{font-size:12.5px;color:var(--mu);margin-top:2px}
+.sp{flex:1}
+.btn{display:inline-flex;white-space:nowrap;flex:none;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:11px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:12.5px;color:var(--mu)}.note.ok{color:#15803d}.note.bad{color:#dc2626}
+main{display:grid;grid-template-columns:260px minmax(0,1fr) 440px;min-height:0}
+nav{background:var(--card);border-right:1px solid var(--line);padding:14px;overflow:auto}
+nav small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin:16px 12px 8px}
+nav button{display:flex;width:100%;align-items:center;gap:12px;padding:11px 12px;border:0;border-radius:11px;background:none;cursor:pointer;text-align:left;margin-bottom:2px}
+nav button em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mu)}
+nav button.on{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);font-weight:700}
+section{padding:26px 30px 80px;overflow:auto}
+h2{font-size:22px}.lead{color:var(--mu);margin:6px 0 20px;line-height:1.5}
+h4{font-size:15px;margin:26px 0 12px}
+.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.item{border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item.open{box-shadow:inset 0 0 0 2px var(--ac);border-radius:16px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 18px;cursor:pointer}
+.ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none}
+.name{flex:1;min-width:0}.name b{display:block;font-size:14.5px}.name code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--mu)}
+.val{font-weight:700;white-space:nowrap}
+.mv{border:0;background:none;cursor:pointer;color:var(--mu);padding:4px 6px}.mv:disabled{opacity:.25}
+.tg{width:44px;height:25px;border:0;border-radius:13px;background:#cbd5e1;position:relative;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004}
+.tg[aria-checked=true]{background:var(--ac)}.tg[aria-checked=true]::after{left:22px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;padding:18px 22px 22px}
+.field>label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.field label i{font-style:normal;font-weight:400;color:var(--mu);margin-left:6px}
+.in{width:100%;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 13px}
+.in:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.help{font-size:11.5px;color:var(--mu);margin-top:6px;line-height:1.45}
+.pickw{position:relative}
+.list{position:absolute;left:0;right:0;top:48px;z-index:20;max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #0f172a40;padding:6px}
+.list button{display:flex;width:100%;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.list button:hover,.list button.s{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.list small{display:block;color:var(--mu);font-size:11px}.list em{font-style:normal;color:var(--mu);font-size:12px;white-space:nowrap}
+.line{display:flex;align-items:center;gap:10px}
+.wide{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center}
+.del{margin-left:auto;border:0;background:none;color:#dc2626;font-weight:700;cursor:pointer}
+.empty{padding:30px;text-align:center;color:var(--mu)}
+.styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.st{padding:16px;border:2px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;text-align:left}
+.st i{display:block;margin-bottom:12px}.st .th{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#111a22}.st .th>svg{width:100%;height:100%}.no-unit .k-unit{display:none}.st b{display:block;font-size:15px}.st span{display:block;font-size:12px;color:var(--mu);margin-top:6px;line-height:1.5}
+.st[aria-checked=true]{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--card)}
+.seg button{padding:10px 18px;border:0;background:none;cursor:pointer}.seg button[aria-checked=true]{background:var(--ac);color:#fff;font-weight:700}
+aside{border-left:1px solid var(--line);padding:18px 20px;overflow:auto}
+aside h3{font-size:11px;letter-spacing:.1em;color:var(--mu);margin-bottom:12px}
+.menu{display:none}
+dialog{margin:auto;width:min(620px,92vw);padding:20px;border:0;border-radius:16px;background:var(--card);color:inherit}
+dialog textarea{width:100%;height:300px;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:12px/1.4 monospace}
+@media (max-width:1200px){main{grid-template-columns:230px minmax(0,1fr)}aside{display:none}}
+@media (max-width:760px){header{padding:10px 12px}main{display:block;overflow:auto}nav{display:flex;gap:6px;overflow-x:auto;border:0;border-bottom:1px solid var(--line)}nav small{display:none}nav button{width:auto;white-space:nowrap}section{padding:18px 12px 60px;overflow:visible}.menu{display:inline-flex}}
+`;
+
+const get = (o, path) => path.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+const iconOptions = (current, empty) => `<option value="">${empty}</option>${[...KINDS, ["sun", "Sole"], ["bat", "Batteria"], ["grid", "Traliccio"], ["home", "Casa"], ["cloud", "Nuvola"], ["alarm", "Allarme"], ["thermo", "Termometro"], ["tap", "Rubinetto"]].map(([k, n]) => `<option value="${k}" ${current === k ? "selected" : ""}>${n}</option>`).join("")}`;
+const set = (o, path, v) => { const keys = path.split("."), last = keys.pop(); keys.reduce((a, k) => a[k], o)[last] = v; };
+
+class CasaEnergiaPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._page = "carichi";
+    this._open = null;
+    this._draft = null;
+    this._dirty = false;
+    const root = this.shadowRoot;
+    root.addEventListener("click", (e) => this._click(e));
+    root.addEventListener("input", (e) => this._input(e));
+    root.addEventListener("change", (e) => this._change(e));
+    root.addEventListener("focusin", (e) => { if (e.target.dataset.pick) this._suggest(e.target, ""); });
+    root.addEventListener("focusout", (e) => { if (e.target.dataset.pick) setTimeout(() => this._closeList(e.target), 180); });
+    root.addEventListener("keydown", (e) => this._key(e));
+    this._leave = (e) => { if (this._dirty) { e.preventDefault(); e.returnValue = ""; } };
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) this._start();
+    else if (this._draft) {
+      this._preview.hass = hass;
+      this._values();
+    }
+  }
+  set narrow(v) { this._narrow = v; }
+  set panel(v) { this._panel = v; }
+  set route(v) { this._route = v; }
+
+  connectedCallback() { window.addEventListener("beforeunload", this._leave); if (this._hass && !this._unwatch) this._start(); }
+  disconnectedCallback() { window.removeEventListener("beforeunload", this._leave); if (this._unwatch) this._unwatch(); this._unwatch = null; }
+
+  _start() {
+    this.shadowRoot.innerHTML = `<style>${SCENE_STYLE}${CSS}</style><header></header><main><nav></nav><section><p class="lead">Carico la configurazione…</p></section><aside><h3>ANTEPRIMA DAL VIVO</h3></aside></main>`;
+    this._preview = document.createElement("casa-energia-card");
+    this._preview.setConfig({});
+    this.shadowRoot.querySelector("aside").appendChild(this._preview);
+    this._unwatch = watchConfig(this._hass, (config, error) => {
+      if (error) { this.shadowRoot.querySelector("section").innerHTML = `<p class="lead">${esc(error)}</p>`; return; }
+      if (config && !this._dirty) this._load(config);
+    });
+  }
+
+  _load(config) {
+    this._draft = structuredClone(config);
+    this._preview.hass = this._hass;
+    this._render();
+  }
+
+  _changed(rerender = true) {
+    this._dirty = true;
+    this._status("Modifiche da salvare", "");
+    if (rerender) this._render(); else { this._preview.draft = this._draft; }
+  }
+
+  _status(text, kind) {
+    this._note = { text, kind };
+    const el = this.shadowRoot.querySelector(".note");
+    if (el) { el.textContent = text; el.className = `note ${kind}`; }
+    const save = this.shadowRoot.querySelector("[data-act=save]");
+    if (save) save.disabled = !this._dirty;
+  }
+
+  _counts() {
+    const d = this._draft;
+    return { stato: d.indicators.length + [d.status.alarm, d.status.cloud].filter(Boolean).length, sole: d.solar.length, batterie: d.batteries.length, rete: [d.grid.power, d.home.power].filter(Boolean).length, carichi: d.loads.length, auto: d.loads.filter((l) => l.kind === "car").length, pdc: d.loads.filter((l) => l.kind === "pdc").length };
+  }
+
+  _render() {
+    const root = this.shadowRoot, note = this._note || { text: "", kind: "" };
+    const scroll = root.querySelector("section").scrollTop;
+    root.querySelector("header").innerHTML = `<button type="button" class="btn menu" data-act="menu">☰</button><div><h1>Casa Energia</h1><p>Gestione della card: sensori, carichi e aspetto</p></div><span class="sp"></span><span class="note ${note.kind}" role="status">${esc(note.text)}</span><button type="button" class="btn" data-act="export">Copia configurazione</button><button type="button" class="btn" data-act="import">Importa</button><button type="button" class="btn" data-act="back">← Indietro</button><button type="button" class="btn p" data-act="save" ${this._dirty ? "" : "disabled"}>Salva</button>`;
+    const counts = this._counts();
+    root.querySelector("nav").innerHTML = NAV.map((n) => (n.length === 1 ? `<small>${n[0]}</small>` : `<button type="button" data-page="${n[0]}" class="${n[0] === this._page ? "on" : ""}">${icon(n[1] === "sezione" ? "home" : n[1])}${n[2]}${counts[n[0]] ? `<em>${counts[n[0]]}</em>` : ""}</button>`)).join("");
+    root.querySelector("section").innerHTML = this[`_page_${this._page}`]();
+    root.querySelector("section").scrollTop = scroll;
+    this._preview.draft = this._draft;
+    root.querySelectorAll("[data-thumb]").forEach((el) => { el.innerHTML = this._preview.thumb(el.dataset.thumb, `pg${el.dataset.thumb}`); });
+    this._values();
+  }
+
+  /* ---------- pezzi di modulo ---------- */
+
+  _field(label, inner, help = "", optional = false) {
+    return `<div class="field"><label>${label}${optional ? "<i>facoltativo</i>" : ""}</label>${inner}${help ? `<p class="help">${help}</p>` : ""}</div>`;
+  }
+  _entity(label, path, domains, help = "") {
+    return this._field(label, `<div class="pickw"><input class="in" data-pick="${domains.join(",")}" data-path="${path}" value="${esc(get(this._draft, path) || "")}" placeholder="Cerca per nome o entità…" autocomplete="off" aria-label="${label}"></div>`, help, true);
+  }
+  _text(label, path, help = "", placeholder = "") {
+    return this._field(label, `<input class="in" data-path="${path}" value="${esc(get(this._draft, path) ?? "")}" placeholder="${placeholder}" aria-label="${label}">`, help);
+  }
+  _number(label, path, help = "", placeholder = "") {
+    return this._field(label, `<input class="in" type="number" step="any" data-num data-path="${path}" value="${get(this._draft, path) ?? ""}" placeholder="${placeholder}" aria-label="${label}">`, help);
+  }
+  _switch(label, path) {
+    return `<span class="line"><button type="button" class="tg" role="switch" aria-label="${label}" aria-checked="${!!get(this._draft, path)}" data-flip="${path}"></button>${label}</span>`;
+  }
+  _seg(path, options) {
+    return `<div class="seg" role="radiogroup">${options.map(([k, l]) => `<button type="button" role="radio" aria-checked="${get(this._draft, path) === k}" data-set="${path}" data-val="${k}">${l}</button>`).join("")}</div>`;
+  }
+  _head(title, lead, add, addLabel) {
+    return `<div class="hrow"><div><h2>${title}</h2><p class="lead">${lead}</p></div>${add ? `<button type="button" class="btn p" data-add="${add}">＋ ${addLabel}</button>` : ""}</div>`;
+  }
+
+  /* elenco riordinabile; filter limita le voci mostrate senza cambiare gli indici veri */
+  _list(key, meta, form, filter = () => true) {
+    const items = this._draft[key].map((x, i) => [x, i]).filter(([x]) => filter(x));
+    if (!items.length) return '<div class="box empty">Ancora niente. Usa il pulsante in alto per aggiungere.</div>';
+    return `<div class="box">${items.map(([x, i], n) => {
+      const m = meta(x, i), open = this._open === x.id;
+      return `<div class="item ${open ? "open" : ""}"><div class="row" data-open="${x.id}"><span class="ico" style="background:color-mix(in srgb,${m.color} 16%,transparent);color:${m.color}">${icon(m.icon)}</span><div class="name"><b>${esc(x.name || m.name)}</b><code>${esc(m.entities.filter(Boolean).join(" · ") || "nessun sensore")}</code></div><span class="val" data-val-of="${m.value || ""}"></span><button type="button" class="mv" data-move="${key}:${i}:${n ? items[n - 1][1] : -1}" ${n ? "" : "disabled"} aria-label="Sposta su">▲</button><button type="button" class="mv" data-move="${key}:${i}:${n < items.length - 1 ? items[n + 1][1] : -1}" ${n < items.length - 1 ? "" : "disabled"} aria-label="Sposta giù">▼</button><button type="button" class="tg" role="switch" aria-label="Mostra nella card" aria-checked="${x.show}" data-flip="${key}.${i}.show"></button></div>${open ? `<div class="form">${this._text("Nome", `${key}.${i}.name`, "", m.name)}${form(x, i)}<div class="wide"><button type="button" class="del" data-del="${key}:${i}">Elimina</button></div></div>` : ""}</div>`;
+    }).join("")}</div>`;
+  }
+
+  _loadList(filter) {
+    return this._list("loads",
+      (l) => ({ icon: l.icon || l.kind, color: l.color, name: KINDS.find(([k]) => k === l.kind)[1], entities: [l.power, l.switch], value: l.power }),
+      (l, i) => this._field("Tipo", `<select class="in" data-path="loads.${i}.kind" data-kind="${i}" aria-label="Tipo">${KINDS.map(([k, n]) => `<option value="${k}" ${l.kind === k ? "selected" : ""}>${n}</option>`).join("")}</select>`, "Decide l'icona e cosa compare nel disegno.")
+        + this._field("Icona", `<select class="in" data-path="loads.${i}.icon" data-pick-icon aria-label="Icona">${iconOptions(l.icon, "Come il tipo")}</select>`)
+        + this._field("Sezione", `<input class="in" data-path="loads.${i}.group" value="${esc(l.group)}" list="groups" placeholder="${esc(this._draft.ui.loads_title || "Consumi adesso")}" aria-label="Sezione"><datalist id="groups">${[...new Set(this._draft.loads.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist>`, "Scrivi un titolo nuovo per creare un'altra sezione, per esempio «Temperature».")
+        + this._entity("Sensore", `loads.${i}.power`, SHOWN, "Qualsiasi sensore: potenza, temperatura, litri, porta aperta… Si vede con la sua unità.")
+        + this._entity("Interruttore", `loads.${i}.switch`, SWITCH, "Se lo indichi, sulla card compare il tasto acceso/spento.")
+        + this._number("Considera «in funzione» sopra (W)", `loads.${i}.threshold`)
+        + this._field("Colore", `<input class="in" type="color" data-path="loads.${i}.color" value="${l.color}" aria-label="Colore">`)
+        + `<div class="wide">${this._switch("Chiedi conferma prima di accendere o spegnere", `loads.${i}.confirm`)}</div>`,
+      filter);
+  }
+
+  _page_carichi() {
+    return this._head("Riquadri e carichi", "Ogni voce è un riquadro nella card, con il nome e il sensore che vuoi. Ordinale con le frecce; spegni l'interruttore per nasconderne una.", "loads:generic", "Aggiungi riquadro") + this._loadList();
+  }
+  _page_auto() {
+    return this._head("Auto", "Sensore e interruttore di ricarica a tua scelta. Senza un'auto configurata, nel disegno non compare.", "loads:car", "Aggiungi auto") + this._loadList((l) => l.kind === "car")
+      + `<h4>Disegno</h4>${this._switch("Mostra l'auto accanto alla casa", "car")}`;
+  }
+  _page_pdc() {
+    return this._head("Pompa di calore", "Con una pompa di calore configurata compaiono l'unità esterna e il pavimento che scalda.", this._draft.loads.some((l) => l.kind === "pdc") ? "" : "loads:pdc", "Aggiungi pompa di calore") + this._loadList((l) => l.kind === "pdc")
+      + `<h4>Cosa sta facendo</h4><div class="box"><div class="form">${this._entity("Sensore della funzione operativa", "pdc.mode", ANY, "Se vale «dhw» la card mostra che sta scaldando l'acqua.")}</div></div>`;
+  }
+  _page_sole() {
+    return this._head("Impianti solari", "Uno per inverter: la card mostra ciascuno e la somma.", "solar", "Aggiungi impianto")
+      + this._list("solar", (s, i) => ({ icon: "sun", color: "#eab308", name: `Impianto ${i + 1}`, entities: [s.entity], value: s.entity }), (s, i) => this._entity("Sensore di produzione", `solar.${i}.entity`, POWER, "Potenza prodotta adesso (W o kW)."))
+      + `<h4>Disegno</h4>${this._switch("Pannelli sul tetto", "panels")}`;
+  }
+  _page_batterie() {
+    return this._head("Batterie", "I valori generali dell'impianto di accumulo e, se vuoi, un riquadro per ogni banco.", "batteries", "Aggiungi banco")
+      + this._list("batteries", (b, i) => ({ icon: "bat", color: "#22c55e", name: `Batteria ${i + 1}`, entities: [b.soc, b.remaining], value: "" }), (b, i) =>
+        this._entity("Carica (%)", `batteries.${i}.soc`, POWER) + this._entity("Potenza in carica", `batteries.${i}.charge`, POWER) + this._entity("Potenza in scarica", `batteries.${i}.discharge`, POWER)
+        + this._entity("Capacità residua", `batteries.${i}.remaining`, POWER, "In Ah, Wh o kWh.") + this._number("Capacità totale del banco (kWh)", `batteries.${i}.capacity_kwh`))
+      + `<h4>Impianto di accumulo</h4><div class="box"><div class="form">${this._text("Nome", "battery.name", "", "Batterie")}${this._entity("Potenza totale", "battery.power", POWER, "Positiva quando scarica.")}${this._entity("Carica totale (%)", "battery.soc", POWER, "Se manca si usa la media dei banchi.")}${this._entity("Tensione", "battery.voltage", POWER)}${this._number("Capacità totale (kWh)", "battery.capacity_kwh", "Serve per il tempo alla carica piena.")}${this._number("Percentuale che vale 100%", "battery.soc_full", "Se le tue batterie si fermano prima, per esempio a 95.", "100")}${this._number("Tensione nominale (V)", "battery.nominal_v", "Per convertire gli Ah in kWh.", "51.2")}<div class="wide">${this._switch("Il sensore di potenza è positivo quando carica", "battery.invert")}</div></div></div>`;
+  }
+  _page_rete() {
+    return `<h2>Rete e casa</h2><p class="lead">Il contatore e il consumo totale di casa.</p><div class="box"><div class="form">${this._text("Nome", "grid.name", "", "Rete")}${this._entity("Potenza di rete", "grid.power", POWER, "Positiva quando prelevi, negativa quando immetti.")}${this._entity("Tensione di rete", "grid.voltage", POWER)}<div class="wide">${this._switch("Il sensore è positivo quando immetto", "grid.invert")}</div></div></div><h4>Casa</h4><div class="box"><div class="form">${this._text("Nome", "home.name", "", "Casa")}${this._entity("Consumo totale di casa", "home.power", POWER)}</div></div>`;
+  }
+  _page_stato() {
+    const auto = [["sun", "Sole"], ["bat", "Batteria"], ["grid", "Rete"], ["pdc", "Pompa di calore"]];
+    return this._head("Barra di stato", "Le spie in cima alla card. Aggiungi quelle che vuoi: si accendono con acceso, aperto, in casa o in allarme.", "indicators:", "Aggiungi spia")
+      + this._list("indicators", (x, i) => ({ icon: x.icon || "generic", color: x.color, name: `Spia ${i + 1}`, entities: [x.entity], value: "" }), (x, i) =>
+        this._field("Icona", `<select class="in" data-path="indicators.${i}.icon" data-pick-icon aria-label="Icona">${iconOptions(x.icon, "Fulmine")}</select>`)
+        + this._entity("Sensore", `indicators.${i}.entity`, SHOWN)
+        + this._field("Colore", `<input class="in" type="color" data-path="indicators.${i}.color" value="${x.color}" aria-label="Colore">`))
+      + `<h4>Spie automatiche</h4><div class="box"><div class="form"><div class="wide">${auto.map(([k, l]) => `<span class="line"><button type="button" class="tg" role="switch" aria-label="${l}" aria-checked="${!this._draft.status.hide[k]}" data-flip="status.hide.${k}"></button>${l}</span>`).join("")}</div>${this._entity("Allarmi", "status.alarm", ["binary_sensor", "sensor"])}${this._entity("Collegamento (cloud)", "status.cloud", ["binary_sensor"])}</div></div>`;
+  }
+  _order() {
+    const list = this._draft.ui.order;
+    return `<h4>Ordine delle sezioni</h4><div class="box">${list.map((k, i) => `<div class="item"><div class="row" style="cursor:default"><div class="name"><b>${SECTIONS.find(([s]) => s === k)[1]}</b></div><button type="button" class="mv" data-order="${i}:-1" ${i ? "" : "disabled"} aria-label="Sposta su">▲</button><button type="button" class="mv" data-order="${i}:1" ${i < list.length - 1 ? "" : "disabled"} aria-label="Sposta giù">▼</button></div></div>`).join("")}</div>`;
+  }
+  _page_aspetto() {
+    const about = { casa: "La casa in prospettiva con pannelli, batterie e auto.", sezione: "Si vede dentro casa, con gli elettrodomestici.", schema: "Da dove arriva l'energia e dove va." };
+    return `<h2>Stile e grafico</h2><p class="lead">Le stesse scelte sono anche nel pulsante tavolozza sulla card.</p><h4>Stile del disegno</h4><div class="styles" role="radiogroup">${LOOKS.map(([k, l]) => `<button type="button" class="st" role="radio" aria-checked="${this._draft.look === k}" data-set="look" data-val="${k}"><i data-thumb="${k}"></i><b>${l}</b><span>${about[k]}</span></button>`).join("")}</div><h4>Cosa mostrare sulla card</h4><div class="box"><div class="form"><div class="wide">${this._switch("Barra di stato", "ui.bar")}${this._switch("Riquadri con i valori", "ui.values")}${this._switch("Barre delle batterie", "ui.banks")}${this._switch("Riquadri dei consumi", "ui.loads")}</div>${this._text("Titolo dei consumi", "ui.loads_title", "", "Consumi adesso")}</div></div>${this._order()}<h4>Grafico consumi ultime 24 ore</h4><div class="box"><div class="form"><div class="wide">${this._switch("Mostra il grafico", "chart.show")}${this._seg("chart.style", CHART_KINDS)}</div>${this._entity("Sensore del grafico", "chart.entity", POWER, "Se vuoto si usa il consumo di casa.")}</div></div><h4>Cielo</h4>${this._seg("sky", SKIES)}<h4>Titolo</h4><div class="box"><div class="form">${this._text("Titolo fisso", "title", "Se vuoto il titolo racconta cosa sta succedendo.")}</div></div>`;
+  }
+
+  /* ---------- valori dal vivo ed elenco delle entità ---------- */
+
+  _values() {
+    this.shadowRoot.querySelectorAll("[data-val-of]").forEach((el) => {
+      const id = el.dataset.valOf, s = id && this._hass.states[id];
+      if (!s) { el.textContent = id ? "non trovato" : ""; return; }
+      const v = Number(s.state), u = String(s.attributes.unit_of_measurement || ""), k = { kw: 1000, mw: 1000000 }[u.toLowerCase()] || 1;
+      if (!["", "w", "kw", "mw"].includes(u.toLowerCase()) || !Number.isFinite(v)) { el.textContent = `${s.state.replace(".", ",")} ${u}`; return; }
+      const p = fmtPower(v * k);
+      el.textContent = `${p.n} ${p.u}`;
+    });
+  }
+
+  _suggest(input, query) {
+    this._closeList(input);
+    const domains = input.dataset.pick.split(","), words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = Object.values(this._hass.states).filter((s) => domains.includes(s.entity_id.split(".")[0]))
+      .map((s) => ({ s, name: s.attributes.friendly_name || s.entity_id, power: ["W", "kW"].includes(s.attributes.unit_of_measurement) }))
+      .filter((x) => words.every((w) => `${x.name} ${x.s.entity_id}`.toLowerCase().includes(w)))
+      .sort((a, b) => b.power - a.power || a.name.localeCompare(b.name)).slice(0, 40);
+    const list = document.createElement("div");
+    list.className = "list";
+    list.innerHTML = `<button type="button" data-choose=""><span>Nessuno</span></button>${found.map((x) => `<button type="button" data-choose="${esc(x.s.entity_id)}"><span>${esc(x.name)}<small>${esc(x.s.entity_id)}</small></span><em>${esc(`${x.s.state} ${x.s.attributes.unit_of_measurement || ""}`.slice(0, 18))}</em></button>`).join("")}`;
+    list.addEventListener("mousedown", (e) => e.preventDefault());
+    input.parentElement.appendChild(list);
+  }
+  _closeList(input) { const l = input.parentElement && input.parentElement.querySelector(".list"); if (l) l.remove(); }
+
+  /* ---------- eventi ---------- */
+
+  _input(e) {
+    const t = e.target;
+    if (t.dataset.pick) { this._suggest(t, t.value); return; }
+    if (!t.dataset.path || t.tagName === "SELECT") return;
+    set(this._draft, t.dataset.path, t.dataset.num !== undefined ? (t.value === "" ? null : Number(t.value)) : t.value);
+    this._changed(false);
+  }
+
+  _change(e) {
+    const t = e.target;
+    if (t.dataset.pick) { this._pickEntity(t, t.value.trim()); return; }
+    if (t.dataset.pickIcon !== undefined) { set(this._draft, t.dataset.path, t.value); this._changed(); return; }
+    if (t.dataset.kind !== undefined) {
+      const l = this._draft.loads[Number(t.dataset.kind)];
+      if (l.color === KIND_COLOR[l.kind]) l.color = KIND_COLOR[t.value];
+      l.kind = t.value;
+      this._changed();
+    }
+  }
+
+  _pickEntity(input, id) {
+    if (id && !/^[a-z_]+\.[a-z0-9_]+$/.test(id)) { this._status("Scegli un'entità dall'elenco", "bad"); return; }
+    input.value = id;
+    if ((get(this._draft, input.dataset.path) || "") === id) return;
+    set(this._draft, input.dataset.path, id);
+    this._changed();
+  }
+
+  _key(e) {
+    const t = e.target;
+    if (!t.dataset.pick) return;
+    const items = [...(t.parentElement.querySelectorAll(".list button"))];
+    const at = items.findIndex((b) => b.classList.contains("s"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!items.length) return;
+      const to = (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items.forEach((b, i) => b.classList.toggle("s", i === to));
+      items[to].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && at >= 0) {
+      e.preventDefault();
+      this._pickEntity(t, items[at].dataset.choose);
+    } else if (e.key === "Escape") this._closeList(t);
+  }
+
+  _click(e) {
+    const el = e.composedPath().find((n) => n instanceof Element && n.matches("button,[data-open]"));
+    if (!el || el.disabled || !this.shadowRoot.contains(el)) return;
+    const d = el.dataset;
+    if (d.choose !== undefined) { this._pickEntity(el.closest(".pickw").querySelector("input"), d.choose); return; }
+    if (d.page) { this._page = d.page; this._open = null; this._render(); this.shadowRoot.querySelector("section").scrollTop = 0; return; }
+    if (d.flip) { set(this._draft, d.flip, !get(this._draft, d.flip)); this._changed(); return; }
+    if (d.set) { set(this._draft, d.set, d.val); this._changed(); return; }
+    if (d.order) {
+      const [i, step] = d.order.split(":").map(Number), list = this._draft.ui.order;
+      [list[i], list[i + step]] = [list[i + step], list[i]];
+      this._changed();
+      return;
+    }
+    if (d.move) {
+      const [key, a, b] = d.move.split(":"), list = this._draft[key];
+      [list[a], list[b]] = [list[b], list[a]];
+      this._changed();
+      return;
+    }
+    if (d.del) {
+      const [key, i] = d.del.split(":");
+      if (!window.confirm("Eliminare questa voce?")) return;
+      this._draft[key].splice(Number(i), 1);
+      this._changed();
+      return;
+    }
+    if (d.add) {
+      const [key, kind] = d.add.split(":");
+      const id = newId();
+      this._draft = normalizeConfig({ ...this._draft, [key]: [...this._draft[key], { id, kind }] });
+      this._open = id;
+      this._changed();
+      return;
+    }
+    if (d.open) { this._open = this._open === d.open ? null : d.open; this._render(); return; }
+    this._act(d.act, el);
+  }
+
+  async _act(act) {
+    if (act === "save") {
+      try {
+        await saveConfig(this._hass, normalizeConfig(this._draft));
+        this._dirty = false;
+        this._status("● Salvato", "ok");
+      } catch (e) {
+        this._status(`Non salvato: ${(e && e.message) || e}`, "bad");
+      }
+    } else if (act === "back") {
+      if (this._dirty && !window.confirm("Ci sono modifiche non salvate. Uscire lo stesso?")) return;
+      this._dirty = false;
+      history.back();
+    } else if (act === "menu") this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
+    else if (act === "export" || act === "import") this._dialog(act);
+  }
+
+  _dialog(kind) {
+    const box = document.createElement("dialog");
+    const out = kind === "export";
+    box.innerHTML = `<h2>${out ? "Configurazione" : "Importa configurazione"}</h2><p class="lead">${out ? "Copiala per conservarla o per usarla altrove." : "Incolla qui una configurazione copiata. Sostituisce quella attuale quando premi Salva."}</p><textarea ${out ? "readonly" : ""}></textarea><div class="line"><button type="button" class="btn p" value="ok">${out ? "Copia" : "Importa"}</button><button type="button" class="btn" value="no">Chiudi</button><span class="note"></span></div>`;
+    const area = box.querySelector("textarea"), note = box.querySelector(".note");
+    if (out) area.value = JSON.stringify(normalizeConfig(this._draft), null, 2);
+    box.addEventListener("close", () => box.remove());
+    box.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const v = e.target.value;
+      if (v === "no") box.close();
+      if (v !== "ok") return;
+      if (out) {
+        area.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(area.value) : Promise.reject()).catch(() => document.execCommand("copy")).finally(() => { note.textContent = "Copiata"; });
+        return;
+      }
+      try {
+        const data = JSON.parse(area.value);
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();
+        this._draft = normalizeConfig(data);
+        box.close();
+        this._changed();
+      } catch {
+        note.textContent = "Il testo non è una configurazione valida";
+        note.className = "note bad";
+      }
+    });
+    this.shadowRoot.appendChild(box);
+    box.showModal();
+  }
+}
+
+if (!customElements.get("casa-energia-panel")) customElements.define("casa-energia-panel", CasaEnergiaPanel);
+

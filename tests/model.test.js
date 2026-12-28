@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration } from "../custom_components/casa_energia/frontend/model.js";
+
+const st = (v, unit = "W", extra = {}) => ({ state: String(v), attributes: { unit_of_measurement: unit, ...extra } });
+const NOW = new Date("2026-12-28T11:45:00Z").getTime();
+
+test("configurazione vuota: nessun elemento, nessun errore", () => {
+  const m = computeModel(defaultConfig(), {}, NOW);
+  assert.deepEqual([m.solar.length, m.banks.length, m.loads.length], [0, 0, 0]);
+  assert.equal(m.grid, null);
+  assert.equal(m.battery, null);
+  assert.equal(m.home, null);
+});
+
+test("impianti: somma, kW convertiti, voci nascoste escluse, sensore assente = null", () => {
+  const c = normalizeConfig({ solar: [{ name: "A", entity: "sensor.a" }, { name: "B", entity: "sensor.b" }, { name: "C", entity: "sensor.c", show: false }] });
+  const m = computeModel(c, { "sensor.a": st(2100), "sensor.b": st(3.32, "kW"), "sensor.c": st(999) }, NOW);
+  assert.equal(m.solarTotal, 5420);
+  assert.equal(m.solar.length, 2);
+  const off = computeModel(c, { "sensor.a": st("unavailable") }, NOW);
+  assert.equal(off.solar[0].w, null);
+  assert.equal(off.solarTotal, null);
+});
+
+test("rete: positivo preleva, negativo immette, invert scambia", () => {
+  const c = normalizeConfig({ grid: { power: "sensor.g" } });
+  assert.equal(computeModel(c, { "sensor.g": st(-420) }, NOW).grid.dir, "export");
+  assert.equal(computeModel(c, { "sensor.g": st(420) }, NOW).grid.dir, "import");
+  assert.equal(computeModel(c, { "sensor.g": st(5) }, NOW).grid.dir, "idle");
+  c.grid.invert = true;
+  assert.equal(computeModel(c, { "sensor.g": st(420) }, NOW).grid.dir, "export");
+});
+
+test("batteria in carica: stato medio, energia residua, ora di piena", () => {
+  const c = normalizeConfig({
+    battery: { power: "sensor.p", capacity_kwh: 30.72 },
+    batteries: [{ name: "1", soc: "sensor.s1", remaining: "sensor.r1" }, { name: "2", soc: "sensor.s2", remaining: "sensor.r2" }],
+  });
+  const m = computeModel(c, { "sensor.p": st(-2150), "sensor.s1": st(74, "%"), "sensor.s2": st(71, "%"), "sensor.r1": st(222.7, "Ah"), "sensor.r2": st(212.9, "Ah") }, NOW);
+  assert.equal(m.battery.dir, "charge");
+  assert.equal(Math.round(m.battery.soc), 73);
+  assert.equal(m.battery.kwh.toFixed(1), "22.3");
+  assert.equal(duration(m.battery.hours), "3 h 55 min");
+  assert.equal(m.battery.until, NOW + m.battery.hours * 3600000);
+  assert.equal(m.battery.unbalanced, false);
+});
+
+test("batteria in scarica: autonomia; banchi sbilanciati segnalati", () => {
+  const c = normalizeConfig({ battery: { power: "sensor.p", capacity_kwh: 30 }, batteries: [{ soc: "sensor.s1" }, { soc: "sensor.s2" }] });
+  const m = computeModel(c, { "sensor.p": st(1500), "sensor.s1": st(70, "%"), "sensor.s2": st(50, "%") }, NOW);
+  assert.equal(m.battery.dir, "discharge");
+  assert.equal(m.battery.kwh, 18);
+  assert.equal(m.battery.hours, 12);
+  assert.equal(m.battery.unbalanced, true);
+});
+
+test("percentuale che vale 100%", () => {
+  const c = normalizeConfig({ battery: { soc: "sensor.s", soc_full: 95 } });
+  assert.equal(computeModel(c, { "sensor.s": st(95, "%") }, NOW).battery.soc, 100);
+  assert.equal(computeModel(c, { "sensor.s": st(47.5, "%") }, NOW).battery.soc, 50);
+});
+
+test("potenza totale batteria dai banchi se manca il sensore generale", () => {
+  const c = normalizeConfig({ batteries: [{ charge: "sensor.c", discharge: "sensor.d" }] });
+  const m = computeModel(c, { "sensor.c": st(800), "sensor.d": st(0) }, NOW);
+  assert.equal(m.battery.dir, "charge");
+  assert.equal(m.battery.w, -800);
+});
+
+test("carichi: soglia, interruttore, solo interruttore, solo sensore", () => {
+  const c = normalizeConfig({ loads: [
+    { name: "Auto", kind: "car", power: "sensor.p", switch: "switch.s", threshold: 50 },
+    { name: "Solo presa", switch: "switch.t" },
+    { name: "Vuoto" },
+  ] });
+  const m = computeModel(c, { "sensor.p": st(20), "switch.s": { state: "on", attributes: {} }, "switch.t": { state: "off", attributes: {} } }, NOW);
+  assert.equal(m.loads.length, 2);
+  assert.equal(m.loads[0].active, false);
+  assert.equal(m.loads[0].on, true);
+  assert.equal(m.loads[1].w, null);
+  assert.equal(m.loads[1].on, false);
+});
+
+test("normalizeConfig scarta valori non validi e assegna id", () => {
+  const c = normalizeConfig({ look: "boh", chart: { style: "x" }, loads: [{ name: "a" }, { name: "b" }], solar: "no" });
+  assert.equal(c.look, "casa");
+  assert.equal(c.chart.style, "curva");
+  assert.equal(c.chart.show, false); // il grafico resta spento finché non lo abiliti
+  assert.equal(normalizeConfig({ chart: { show: true } }).chart.show, true);
+  assert.deepEqual(c.solar, []);
+  assert.notEqual(c.loads[0].id, c.loads[1].id);
+});
+
+test("formati", () => {
+  assert.deepEqual(fmtPower(420), { n: "420", u: "W" });
+  assert.deepEqual(fmtPower(-2150), { n: "2,15", u: "kW" });
+  assert.deepEqual(fmtPower(null), { n: "–", u: "" });
+  assert.equal(duration(50), "2 giorni");
+});
+
+test("un riquadro mostra qualsiasi sensore con la sua unità", () => {
+  const c = normalizeConfig({ loads: [{ name: "Boiler", power: "sensor.t", group: "Temperature" }, { name: "Porta", power: "binary_sensor.p" }, { name: "Forno", power: "sensor.f" }] });
+  const s = (state, u) => ({ state, attributes: { unit_of_measurement: u } });
+  const [t, p, f] = computeModel(c, { "sensor.t": s("48.5", "°C"), "binary_sensor.p": s("on"), "sensor.f": s("1.2", "kW") }, 0).loads;
+  assert.deepEqual([t.group, t.text, t.w, t.active], ["Temperature", { n: "48,5", u: "°C" }, null, false]);
+  assert.deepEqual([p.text, p.active], [{ n: "On", u: "" }, true]);
+  assert.deepEqual([f.text, f.w, f.active], [null, 1200, true]);
+});
+
+test("spie personalizzate, voci automatiche nascondibili e ordine delle sezioni", () => {
+  const c = normalizeConfig({ indicators: [{ name: "Garage", entity: "cover.g" }, { name: "vuota" }], status: { hide: { grid: true } }, ui: { order: ["chart", "boh", "loads"] } });
+  assert.deepEqual(c.ui.order, ["chart", "loads", "values", "banks"]);
+  assert.equal(c.status.hide.grid, true);
+  const m = computeModel(c, { "cover.g": { state: "open", attributes: {} } }, 0);
+  assert.deepEqual(m.indicators.map((x) => [x.name, x.on]), [["Garage", true]]);
+});

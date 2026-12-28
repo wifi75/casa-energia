@@ -1,0 +1,148 @@
+/* Calcoli della card: nessun DOM, provabili con node. Convenzioni (invert le scambia):
+   rete > 0 = prelievo, batteria > 0 = scarica. Ogni elemento è facoltativo. */
+export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["schema", "Schema impianto"]];
+export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
+export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
+export const KINDS = [["generic", "Generico"], ["plug", "Prese"], ["pdc", "Pompa di calore"], ["car", "Auto"], ["wash", "Lavatrice"], ["dry", "Asciugatrice"], ["dish", "Lavastoviglie"], ["lamp", "Luci / giardino"], ["clima", "Climatizzatore"]];
+export const KIND_COLOR = { generic: "#94a3b8", plug: "#5aa9ff", pdc: "#ff8a3c", car: "#22d3ee", wash: "#f472b6", dry: "#a78bfa", dish: "#c084fc", lamp: "#a3e635", clima: "#2dd4bf" };
+
+export const SECTIONS = [["values", "Valori sotto il disegno"], ["banks", "Barre delle batterie"], ["loads", "Riquadri"], ["chart", "Grafico 24 ore"]];
+const POWER_UNITS = ["", "w", "kw", "mw"];
+const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.map(([k]) => k)])].filter((k) => SECTIONS.some(([s]) => s === k));
+
+const IDLE = 20; // W: sotto, rete e batteria sono ferme
+const BALANCE = 10; // punti percentuali di scarto fra banchi
+
+const str = (v) => (typeof v === "string" ? v.trim() : "");
+const num = (v, d = null) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Number(v));
+const pick = (v, list) => (list.some(([k]) => k === v) ? v : list[0][0]);
+const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+export const newId = () => Math.random().toString(36).slice(2, 9);
+const list = (v, fn) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object").map((x) => ({ id: str(x.id) || newId(), name: str(x.name), show: x.show !== false, ...fn(x) })) : []);
+
+export function normalizeConfig(raw) {
+  const c = obj(raw), ui = obj(c.ui), chart = obj(c.chart), grid = obj(c.grid), home = obj(c.home), bat = obj(c.battery), status = obj(c.status), pdc = obj(c.pdc);
+  return {
+    v: 1,
+    title: str(c.title),
+    look: pick(c.look, LOOKS),
+    sky: pick(c.sky, SKIES),
+    car: c.car !== false,
+    panels: c.panels !== false,
+    ui: { bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
+    chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity) },
+    solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
+    batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
+    battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2) },
+    grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage) },
+    home: { name: str(home.name), power: str(home.power) },
+    pdc: { mode: str(pdc.mode) },
+    loads: list(c.loads, (x) => {
+      const kind = pick(x.kind, KINDS);
+      return { kind, group: str(x.group), icon: str(x.icon), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : KIND_COLOR[kind], power: str(x.power), switch: str(x.switch), threshold: num(x.threshold, 5), confirm: x.confirm !== false };
+    }),
+    status: { alarm: str(status.alarm), cloud: str(status.cloud), hide: Object.fromEntries(["sun", "bat", "grid", "pdc"].map((k) => [k, !!obj(status.hide)[k]])) },
+    indicators: list(c.indicators, (x) => ({ icon: str(x.icon), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : "#4ade80", entity: str(x.entity) })),
+  };
+}
+export const defaultConfig = () => normalizeConfig({});
+
+const known = (s) => !!s && !["unavailable", "unknown", ""].includes(s.state);
+const value = (states, id) => (id && known(states[id]) ? num(states[id].state) : null);
+const unit = (states, id) => String((states[id] && states[id].attributes && states[id].attributes.unit_of_measurement) || "").trim().toLowerCase();
+const watts = (states, id) => {
+  const v = value(states, id);
+  return v === null ? null : v * ({ kw: 1000, mw: 1000000 }[unit(states, id)] || 1);
+};
+const sum = (values) => (values.some((v) => v !== null) ? values.reduce((a, v) => a + (v || 0), 0) : null);
+const mean = (values) => { const v = values.filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+
+export function computeModel(config, states, now) {
+  const c = config;
+  const solar = c.solar.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || `Impianto ${i + 1}`, w: watts(states, x.entity) }));
+  const solarTotal = sum(solar.map((x) => x.w));
+
+  let grid = null;
+  if (c.grid.power) {
+    const raw = watts(states, c.grid.power);
+    const w = raw === null ? null : raw * (c.grid.invert ? -1 : 1);
+    grid = { w, dir: w === null || Math.abs(w) <= IDLE ? "idle" : w > 0 ? "import" : "export", v: value(states, c.grid.voltage) };
+  }
+
+  const b = c.battery;
+  const scale = (v) => (v === null ? null : Math.max(0, Math.min(100, (v * 100) / (b.soc_full || 100))));
+  const banks = c.batteries.filter((x) => x.show && (x.soc || x.charge || x.discharge || x.remaining)).map((x, i) => {
+    const rem = value(states, x.remaining), u = unit(states, x.remaining);
+    return {
+      ...x, name: x.name || `Batteria ${i + 1}`,
+      level: scale(value(states, x.soc)), raw: value(states, x.soc),
+      kwh: rem === null ? null : u === "ah" ? (rem * b.nominal_v) / 1000 : u === "wh" ? rem / 1000 : rem,
+      in: watts(states, x.charge), out: watts(states, x.discharge),
+    };
+  });
+
+  let battery = null;
+  if (banks.length || b.power || b.soc) {
+    let w = watts(states, b.power);
+    if (w !== null && b.invert) w = -w;
+    if (w === null && !b.power) {
+      const flows = banks.filter((x) => x.in !== null || x.out !== null);
+      if (flows.length) w = flows.reduce((a, x) => a + (x.out || 0) - (x.in || 0), 0);
+    }
+    const soc = b.soc ? scale(value(states, b.soc)) : mean(banks.map((x) => x.level));
+    const capacity = b.capacity_kwh || sum(banks.map((x) => x.capacity_kwh));
+    const measured = banks.length && banks.every((x) => x.kwh !== null) ? sum(banks.map((x) => x.kwh)) : null;
+    const kwh = measured !== null ? measured : capacity && soc !== null ? (soc / 100) * capacity : null;
+    const dir = w === null || Math.abs(w) <= IDLE ? "idle" : w > 0 ? "discharge" : "charge";
+    let hours = null;
+    if (dir === "charge" && capacity && kwh !== null && soc < 99) hours = Math.max(0, capacity - kwh) / (-w / 1000);
+    if (dir === "discharge" && kwh !== null) hours = kwh / (w / 1000);
+    const levels = banks.map((x) => x.raw).filter((v) => v !== null);
+    const spread = levels.length > 1 ? Math.max(...levels) - Math.min(...levels) : 0;
+    battery = { w, dir, soc, kwh, hours, until: hours === null ? null : now + hours * 3600000, v: value(states, b.voltage), spread, unbalanced: spread > BALANCE };
+  }
+
+  const loads = c.loads.filter((x) => x.show && (x.power || x.switch)).map((x) => {
+    const s = x.power ? states[x.power] : null;
+    const isPower = !x.power || (x.power.split(".")[0] !== "binary_sensor" && POWER_UNITS.includes(unit(states, x.power)) && (!known(s) || num(s.state) !== null));
+    const w = isPower ? watts(states, x.power) : null;
+    const text = isPower ? null : reading(s);
+    const sw = x.switch ? states[x.switch] : null;
+    const on = x.switch ? (known(sw) ? sw.state === "on" : null) : null;
+    return { ...x, name: x.name || KINDS.find(([k]) => k === x.kind)[1], w, on, text, active: w !== null ? w > x.threshold : on === true || (!x.switch && lit(s)) };
+  });
+
+  const modeState = c.pdc.mode && known(states[c.pdc.mode]) ? states[c.pdc.mode].state : "";
+  const pdc = loads.find((x) => x.kind === "pdc") || null;
+  const heat = !pdc || !pdc.active ? "standby" : ["dhw", "thermal_disinfection"].includes(modeState) ? "dhw" : "heating";
+
+  return {
+    indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || `Spia ${i + 1}`, on: lit(states[x.entity]) })),
+    solar, solarTotal, grid, banks, battery, loads, pdc, heat,
+    home: c.home.power ? { w: watts(states, c.home.power) } : null,
+    alarm: c.status.alarm ? flag(states[c.status.alarm]) : undefined,
+    cloud: c.status.cloud ? flag(states[c.status.cloud]) : undefined,
+  };
+}
+/* acceso, aperto, attivo o sopra zero */
+const lit = (s) => known(s) && (["on", "open", "home", "playing", "heating", "cooling", "warning", "error", "alarm", "problem"].includes(s.state) || Number(s.state) > 0 && !(s.attributes && s.attributes.unit_of_measurement));
+function reading(s) {
+  if (!known(s)) return { n: "–", u: "" };
+  const v = num(s.state);
+  if (v === null) return { n: { on: "On", off: "Off", open: "Aperto", closed: "Chiuso" }[s.state] || s.state, u: "" };
+  return { n: String(Math.round(v * 10) / 10).replace(".", ","), u: String((s.attributes && s.attributes.unit_of_measurement) || "") };
+}
+const flag = (s) => (known(s) ? ["on", "warning", "error", "alarm"].includes(s.state) : null);
+
+export function fmtPower(w) {
+  if (w === null || w === undefined || !Number.isFinite(w)) return { n: "–", u: "" };
+  const a = Math.abs(w);
+  return a < 1000 ? { n: String(Math.round(a)), u: "W" } : { n: (a / 1000).toFixed(2).replace(".", ","), u: "kW" };
+}
+export const fmtNum = (v, d = 1) => (v === null || v === undefined ? "–" : v.toFixed(d).replace(".", ","));
+export function duration(h) {
+  if (h === null) return "";
+  if (h >= 48) return `${Math.round(h / 24)} giorni`;
+  const min = Math.round(h * 60);
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}
