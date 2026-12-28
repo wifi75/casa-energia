@@ -1,5 +1,15 @@
 # Casa Energia
 
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
+[![HACS](https://img.shields.io/badge/HACS-integrazione%20personalizzata-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![JavaScript](https://img.shields.io/badge/Card-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
+[![Python](https://img.shields.io/badge/Integrazione-Python-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![Licenza](https://img.shields.io/badge/Licenza-MIT-green)](LICENSE)
+[![Controlli](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml/badge.svg)](https://github.com/wifi75/casa-energia/actions/workflows/validate.yml)
+[![Ultimo commit](https://img.shields.io/github/last-commit/wifi75/casa-energia)](https://github.com/wifi75/casa-energia/commits/main)
+[![Segnalazioni](https://img.shields.io/github/issues/wifi75/casa-energia)](https://github.com/wifi75/casa-energia/issues)
+[![Mantenuto](https://img.shields.io/badge/Mantenuto-s%C3%AC%20(2026)-brightgreen)](https://github.com/wifi75/casa-energia/commits/main)
+
 Fotovoltaico, batterie, rete e consumi di casa in una card animata per Home Assistant, con una pagina di gestione per scegliere i sensori.
 
 *English: an animated Home Assistant card for solar, battery, grid and household loads, with a sidebar settings page. The interface is currently in Italian only.*
@@ -55,7 +65,8 @@ La pagina di gestione è solo per gli amministratori. La configurazione salvata 
 
 ```bash
 npm test                 # calcoli
-# tools/demo.html        # card e pagina di gestione con dati inventati, senza Home Assistant
+python3 -m http.server   # poi http://localhost:8000/tools/demo.html: card con dati inventati, senza Home Assistant
+                         # (?vista=panel per la pagina di gestione, ?look=sezione o ?look=schema)
 python3 tools/estrai_grafica.py <percorso>/kronoterm-schedule-card.js   # rigenera frontend/art.js
 ```
 

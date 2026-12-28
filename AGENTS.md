@@ -1,0 +1,30 @@
+# Casa Energia
+
+Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotovoltaico, batterie, rete e consumi, più una pagina di gestione nel menu laterale. Si distribuisce con HACS dal repository pubblico `wifi75/casa-energia`.
+
+## Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `custom_components/casa_energia/` | Integrazione Python: registra card e pagina, salva la configurazione |
+| `custom_components/casa_energia/frontend/model.js` | Configurazione e calcoli, senza DOM |
+| `…/draw.js` | I tre disegni |
+| `…/casa-energia-card.js`, `…/casa-energia-panel.js` | Card e pagina di gestione |
+| `…/art.js` | **Generato**: non modificarlo a mano |
+| `tools/` | Estrazione della grafica, prova in browser, sorgente dell'icona |
+| `tests/` | Test dei calcoli |
+| `privato/` | Configurazione personale e bozze: **mai nel repository** |
+
+## Comandi
+
+- Test: `npm test`
+- Prova senza Home Assistant: `python3 -m http.server`, poi `/tools/demo.html`
+- Rigenerare `art.js`: `python3 tools/estrai_grafica.py <percorso>/kronoterm-schedule-card.js` (le modifiche alla grafica, come la scala della pompa di calore, stanno in questo script)
+- Controlli HACS, hassfest e test: GitHub Actions a ogni push
+
+## Regole del progetto
+
+- Interfaccia e documentazione in italiano.
+- Niente di fisso: ogni elemento è facoltativo e modificabile dall'utente.
+- Nel repository solo dati inventati: nessun nome di sensore, indirizzo o immagine di un impianto reale.
+- Prima di installare o aggiornare su un Home Assistant vero: copia di configurazione e plancia, poi conferma dell'utente.
