@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 - 2026-12-28
+
+- I riquadri sul disegno hanno misure fisse: non si allargano e non si stringono quando cambiano i valori.
+
 ## 0.1.4 - 2026-12-28
 
 - Casa 3D: al posto delle due torrette un armadio batterie piccolo, con 10 tacche per banco, percentuale e tacca che lampeggia in carica o in scarica.

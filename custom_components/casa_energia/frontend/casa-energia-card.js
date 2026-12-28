@@ -12,7 +12,10 @@ const CSS = `
 .blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
-:is(.v,.fv)[data-moved]{right:auto;bottom:auto;width:max-content;max-width:none;transform:none;transform-origin:top left;margin:0}
+:is(.v,.fv){font-variant-numeric:tabular-nums}
+.v{--bw:min(42%,162px);width:var(--bw);max-width:none;overflow-wrap:normal}.v span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv,.fv[data-moved]{width:172px;justify-content:center;white-space:nowrap}
+:is(.v,.fv)[data-moved]{right:auto;bottom:auto;max-width:none;transform:none;transform-origin:top left;margin:0}
 .v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px;background:rgba(12,24,38,.66);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
 :host([preview]) :is(.v,.fv)[data-box]{cursor:move;touch-action:none;user-select:none;pointer-events:auto}
@@ -239,15 +242,15 @@ class CasaEnergiaCard extends HTMLElement {
     const al = (k) => (k && c.align[k] ? ` data-al="${c.align[k]}"` : "");
     const place = (name) => {
       const key = `${c.look}.${name}`, b = c.boxes[key] || {};
-      const style = [b.x === undefined ? "" : `left:${b.x}%;top:${b.y}%`, b.s ? `scale:${b.s}` : ""].filter(Boolean).join(";");
+      const style = [b.x === undefined ? "" : `left:${name === "fv" ? `${b.x}%` : `min(${b.x}%, calc(100% - var(--bw) * ${b.s || 1}))`};top:${b.y}%`, b.s ? `scale:${b.s}` : ""].filter(Boolean).join(";");
       return ` data-box="${key}"${b.x === undefined ? "" : " data-moved"}${style ? ` data-place="${style}"` : ""}`;
     };
     const box = (pos, col, ic, label, inner, entity, to, key) => `<div class="v ${pos}"${al(key)}${place(key)} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${label}</small>${inner}</div>`;
     const span = (...l) => l.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     if (c.look === "casa") {
       if (m.solar.length) over += box("t a", "#ffd166", "sun", esc(m.solar.length > 1 ? say(c, "Impianti") : m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity, m.solar.length > 1 ? go("sole", "", "text:Impianti") : go("sole", m.solar[0].id, at("solar", m.solar[0].id, "name")), "solar");
-      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || say(c, "Batterie")), bold(soc) + span(batSub, batTime), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power, go("batterie", "", "battery.name"), "battery");
-      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub), c.grid.power, go("rete", "", "grid.name"), "grid");
+      if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || say(c, "Batterie")), bold(soc) + span(batSub || "\u00a0", batTime || "\u00a0"), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power, go("batterie", "", "battery.name"), "battery");
+      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub || "\u00a0"), c.grid.power, go("rete", "", "grid.name"), "grid");
       if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || say(c, "Casa")), bold(fmtPower(m.home.w)), c.home.power, go("rete", "", "home.name"), "home");
     } else if (c.look === "sezione") {
       const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, to, ...sub]) => `<div${al(/data-field="(?:solar|text:Altri)/.test(to) ? "solar" : /battery\.name/.test(to) ? "battery" : /grid\.name/.test(to) ? "grid" : /home\.name/.test(to) ? "home" : "")} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
