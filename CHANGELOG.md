@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16 - 2026-12-28
+
+- Immagini del README aggiornate con i riquadri nuovi.
+
 ## 0.1.15 - 2026-12-28
 
 - Nell'anteprima la croce di spostamento compare su tutto il riquadro, scritte comprese.
