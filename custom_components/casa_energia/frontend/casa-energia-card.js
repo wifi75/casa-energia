@@ -205,7 +205,10 @@ class CasaEnergiaCard extends HTMLElement {
       }
       copy.style.cssText += ";visibility:hidden;width:max-content;min-width:0;left:0;right:auto";
       el.after(copy);
-      const width = `${copy.offsetWidth + 1}px`;
+      const measured = copy.offsetWidth;
+      /* card nascosta (altra vista, scheda in secondo piano): misurerebbe zero. Resta la larghezza delle scritte, si rimisura dopo. */
+      if (!measured) { copy.remove(); slot._html = null; continue; }
+      const width = `${measured + 1}px`;
       el.style.width = width;
       el.style.setProperty("--bw", width); // il limite destro dei riquadri spostati usa la larghezza vera
       copy.remove();

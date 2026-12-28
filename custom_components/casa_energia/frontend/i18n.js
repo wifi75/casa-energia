@@ -283,6 +283,7 @@ export const CATALOG = {
   "Lo sfondo dei riquadri sul disegno segue le scritte.": ["The background of the boxes on the drawing now fits the text.", "Le fond des encadrés suit maintenant le texte.", "Der Hintergrund der Felder passt sich dem Text an.", "El fondo de los recuadros se ajusta al texto."],
   "Corretto lo spostamento dei riquadri nell'anteprima.": ["Fixed moving the boxes in the preview.", "Déplacement des encadrés corrigé dans l'aperçu.", "Verschieben der Felder in der Vorschau korrigiert.", "Corregido el desplazamiento de los recuadros en la vista previa."],
   "Riquadri sul disegno stretti e di larghezza fissa.": ["Boxes on the drawing are compact and have a fixed width.", "Encadrés compacts et de largeur fixe sur le dessin.", "Felder auf der Zeichnung sind schmal und haben eine feste Breite.", "Recuadros del dibujo compactos y de ancho fijo."],
+  "Corretto lo sfondo dei riquadri che a volte spariva.": ["Fixed the box background that sometimes disappeared.", "Correction du fond des encadrés qui disparaissait parfois.", "Fehler behoben: Der Feldhintergrund verschwand manchmal.", "Corregido el fondo de los recuadros que a veces desaparecía."],
   // pagina di gestione
   "Aspetto": ["Appearance", "Apparence", "Darstellung", "Apariencia"],
   "Stile e grafico": ["Style and chart", "Style et graphique", "Stil und Diagramm", "Estilo y gráfico"],

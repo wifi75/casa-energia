@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18 - 2026-12-28
+
+- Lo sfondo dei riquadri sul disegno non sparisce più quando la card si aggiorna mentre non è visibile.
+
 ## 0.1.17 - 2026-12-28
 
 - Un riquadro trascinato verso destra resta dove lo lasci, invece di tornare indietro.
