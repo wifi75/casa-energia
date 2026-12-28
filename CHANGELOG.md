@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 (non ancora rilasciata)
+## 0.1.0 - 2026-12-28
 
-Prima versione, pubblicata il 2026-12-28:
+Prima versione. Autore: Tiziano Cassone.
 
 - card con tre stili e pagina di gestione;
 - interfaccia in italiano, inglese, francese, tedesco e spagnolo;

@@ -25,6 +25,9 @@ Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotov
 
 ## Regole del progetto
 
+- Autore: Tiziano Cassone (compare in README, descrizione del repository e note di release).
+- Il Marketplace installa le release: ogni modifica da distribuire richiede versione in `manifest.json`, CHANGELOG, tag e release. Anche l'icona nella lista viene presa dall'ultima release.
+
 - Interfaccia in italiano, inglese, francese, tedesco e spagnolo: ogni frase passa da `tr()` e sta in `frontend/i18n.js` (la chiave è la frase italiana); `npm test` segnala quelle senza traduzione.
 - `README.md` in inglese e `README.it.md` in italiano: vanno aggiornati insieme. Il resto della documentazione è in italiano.
 - Niente di fisso: ogni elemento è facoltativo e modificabile dall'utente.

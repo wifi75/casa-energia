@@ -2,6 +2,8 @@
 
 **English** · [Italiano](README.it.md)
 
+**Author: [Tiziano Cassone](https://github.com/wifi75)**
+
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![Marketplace](https://img.shields.io/badge/Marketplace-custom%20integration-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://www.home-assistant.io/integrations/marketplace/)
 [![JavaScript](https://img.shields.io/badge/Card-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
@@ -113,6 +115,6 @@ python3 -m http.server   # then http://localhost:8000/tools/demo.html: the card 
 python3 tools/estrai_grafica.py <path>/kronoterm-schedule-card.js   # regenerates frontend/art.js
 ```
 
-## Credits and licence
+## Author, credits and licence
 
-MIT licence. The house drawings derive from the [Kronoterm](LICENSE) card (Frelih, Tiziano Cassone).
+Casa Energia is created by **Tiziano Cassone**. MIT licence. The house drawings derive from the [Kronoterm](LICENSE) card (Frelih, Tiziano Cassone).
