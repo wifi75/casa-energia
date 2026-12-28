@@ -26,6 +26,7 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 ## Features
 
+- Optional alarm on the drawing: a siren that shows disarmed, armed (red) and intrusion (flashing red).
 - Three drawing styles, chosen from the small gear on the card.
 - A tile for **any sensor** (power, temperature, litres, doors…), grouped into sections with the titles you like.
 - Optional on/off switch on each tile, with confirmation.

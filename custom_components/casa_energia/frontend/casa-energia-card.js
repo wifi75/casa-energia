@@ -17,6 +17,8 @@ ${CHART_CSS}
 .stage.nohead:not([data-look=schema]) .in{margin-top:-9%!important}
 .nohead .pal{top:auto;bottom:8px;right:auto;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:rgba(10,18,28,.55)}
 .nohead .pal .i{width:15px;height:15px}
+.guard-blink{animation:guard .8s steps(1) infinite}@keyframes guard{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.guard-blink{animation:none}}
+.stage.nohead[data-look=schema] .pal{left:auto;right:8px;transform:none}
 .blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
@@ -128,7 +130,7 @@ class CasaEnergiaCard extends HTMLElement {
 
   _entities(c) {
     return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.battery.power, c.battery.soc, c.battery.voltage, c.battery.current,
-      c.grid.power, c.grid.voltage, c.home.power, c.solar_today, c.pdc.mode, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
+      c.grid.power, c.grid.voltage, c.home.power, c.solar_today, c.pdc.mode, c.security.entity, c.security.intrusion, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
   }
 
   _render(force) {
@@ -155,7 +157,7 @@ class CasaEnergiaCard extends HTMLElement {
     }
 
     /* Il disegno si rifà solo quando cambia qualcosa di visibile, così le animazioni non ripartono. */
-    const sig = JSON.stringify([c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
+    const sig = JSON.stringify([m.guard, c.look, c.car, c.panels, c.sky, this._sky(c), m.heat, m.solar.map((x) => [x.name, x.w > 10]), Math.round((m.solarTotal || 0) / 250),
       m.grid && m.grid.dir, m.battery && [m.battery.dir, m.banks.map((b) => Math.round((b.level || 0) / 4)), Math.round(m.battery.soc || 0)],
       m.loads.map((l) => [l.kind, l.active]), m.home && m.home.w > 10, c.look === "schema" ? [m.solar.map((x) => x.w), m.grid, m.home, m.battery && [m.battery.w, m.battery.soc]] : 0,
       c.look === "sezione" ? m.loads.filter((l) => l.kind === "plug").map((l) => Math.round((l.w || 0) / 20)) : 0, c.texts, c.look === "schema" ? [c.grid.name, c.home.name, c.battery.name] : 0]);

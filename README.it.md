@@ -26,6 +26,7 @@ L'interfaccia è disponibile in **italiano, inglese, francese, tedesco e spagnol
 
 ## Cosa fa
 
+- Allarme facoltativo sul disegno: una sirena che mostra disinserito, inserito (rosso) e intrusione (rosso lampeggiante).
 - Tre stili di disegno, scelti dal piccolo ingranaggio sulla card.
 - Un riquadro per **qualsiasi sensore** (potenza, temperatura, litri, porte…), raggruppati in sezioni con il titolo che vuoi.
 - Interruttore acceso/spento facoltativo su ogni riquadro, con conferma.

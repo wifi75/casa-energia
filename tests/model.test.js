@@ -150,3 +150,11 @@ test("percentuale batteria: dal BMS con carica finita, oppure dalla tensione", (
   assert.equal(soc({ soc_method: "voltage" }, 51.5, -5)[0], 50);
   assert.equal(soc({ soc_method: "voltage" }, 60, -5)[0], 100);
 });
+
+test("allarme: disinserito, inserito, intrusione", () => {
+  const c = normalizeConfig({ security: { show: true, entity: "alarm_control_panel.a", intrusion: "binary_sensor.i" } });
+  const at = (panel, trip = "off") => computeModel(c, { "alarm_control_panel.a": { state: panel }, "binary_sensor.i": { state: trip } }, 0).guard;
+  assert.deepEqual(["disarmed", "arming", "armed_away", "armed_home", "pending", "triggered", "unavailable"].map((x) => at(x)), [0, 0, 1, 1, 1, 2, -1]);
+  assert.equal(at("disarmed", "on"), 2);
+  assert.equal(computeModel(normalizeConfig({ security: { entity: "alarm_control_panel.a" } }), {}, 0).guard, null);
+});

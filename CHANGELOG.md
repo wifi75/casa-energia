@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.21 - 2026-12-28
+
+- Allarme facoltativo sul disegno (pagina **Allarme**): sirena spenta, rossa se inserito, rossa lampeggiante in caso di intrusione; solo visualizzazione.
+- Nello schema l'ingranaggio sta in basso a destra e non copre più il riquadro di casa.
+
 ## 0.1.20 - 2026-12-28
 
 - La Card 1 senza grafici attivi non compare più sulla plancia; resta visibile nell'anteprima e mentre modifichi la plancia.

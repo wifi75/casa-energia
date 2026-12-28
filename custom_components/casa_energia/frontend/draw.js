@@ -16,6 +16,7 @@ export const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   bat: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M10 2.5h4M12.5 9 10 13.5h4L11.5 18"/>',
   grid: '<path d="M7 22 11 2h2l4 20M5 7h14M4 12h16M8.5 17l7-5M15.5 17l-7-5"/>',
+  siren: '<path d="M5 4h14v9q-1.5 6-7 7-5.5-1-7-7z"/><path d="M9 13h6"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.3a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.3a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
   home: '<path d="M3 11l9-8 9 8M5 10v11h14V10M13 11l-3 5h4l-3 4"/>',
 };
@@ -103,6 +104,21 @@ const appliance = (x, y, color, on, kind, id) => {
   return o;
 };
 
+/* Sirena dell'allarme. Sul muro di sinistra della casa 3D segue la prospettiva (b = pendenza del muro,
+   (dx, dy) = quanto sporge); nella sezione è vista di fronte. */
+const SHIELD = "M-9,-11H9Q11,-11 11,-9V3Q9,11 0,12Q-9,11 -11,3V-9Q-11,-11 -9,-11Z";
+function siren(state, x, y, b, dx, dy, s, prefix) {
+  if (state === null) return "";
+  const on = state > 0, alarm = state === 2, skew = (ox, oy) => `matrix(1 ${b} 0 1 ${ox} ${oy})`;
+  let out = `<g class="guard" data-state="${state}" transform="translate(${x} ${y}) scale(${s})"${state < 0 ? ' opacity=".45"' : ""}><defs><linearGradient id="${prefix}sr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d5dce3"/></linearGradient></defs>`;
+  out += `<path d="${SHIELD}" transform="${skew(2.6, 2.6)}" fill="#000" opacity=".22"/>`; // ombra sul muro
+  for (let i = 0; i <= 6; i++) out += `<path d="${SHIELD}" transform="${skew((dx * i) / 6, (dy * i) / 6)}" fill="#9aa5b1"/>`; // spessore
+  out += `<g transform="${skew(dx, dy)}"><path d="${SHIELD}" fill="url(#${prefix}sr)" stroke="#aab4bf" stroke-width=".7"/><path d="M-7,-7H7M-7,-4H7" stroke="#c3ccd5" stroke-width="1"/><rect x="-6.5" y="1.7" width="13" height="4.6" rx="2.3" fill="#8d99a6"/>`;
+  if (on) out += `<g class="${alarm ? "guard-blink" : ""}"><ellipse cy="4" rx="${alarm ? 19 : 11}" ry="${alarm ? 16 : 8}" fill="#ff2b2b" opacity="${alarm ? 0.42 : 0.28}"/><rect x="-6.5" y="1.7" width="13" height="4.6" rx="2.3" fill="#ff2b2b"/><rect x="-3.5" y="2.4" width="7" height="1.4" rx=".7" fill="#ffd0d0"/>${alarm ? '<g fill="none" stroke="#ff3b30" stroke-width="1.6" stroke-linecap="round"><path d="M14,-8q5,8 0,16M-14,-8q-5,8 0,16"/><path d="M18,-11q7,11 0,22M-18,-11q-7,11 0,22" opacity=".6"/></g>' : ""}</g>`;
+  return `${out}</g></g>`;
+}
+const wallSiren = (m, prefix) => siren(m.guard, 77, 268, 0.52, -3.7, 2.1, 0.95, prefix);
+
 const charging = (m) => m.battery && m.battery.dir === "charge";
 const discharging = (m) => m.battery && m.battery.dir === "discharge";
 const batColor = (m) => (discharging(m) ? "#fbbf24" : "#4ade80");
@@ -119,6 +135,7 @@ function casa(m, cfg, prefix) {
   }
   const c = carLoad(m);
   if (c && cfg.car) extra += car(174, 88, prefix) + flow(`M${P(136, 150, 3)}L${P(160, 160, 3)}L${P(186, 160, 8)}`, "#22d3ee", c.active, false, 2.2);
+  extra += wallSiren(m, prefix);
   return BASE_ART.scene("fedele", prefix).replace('<rect y="470"', `${extra}<rect y="470"`);
 }
 
@@ -146,6 +163,7 @@ function sezione(m, cfg, prefix) {
   }
   if (m.home) extra += flow("M222 264H250Q256 264 256 270V326", C.home, m.home.w > 10, false, 2);
   if (m.grid) extra += pylon(30, 180, 0.62) + flow("M30 244C40 290 100 250 156 252", C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.4);
+  extra += siren(m.guard, 234, 220, 0, 1.8, 2.2, 1.05, prefix);
   return svg.replace('<rect y="430"', `${extra}<rect y="430"`);
 }
 
@@ -156,7 +174,7 @@ function node(x, y, color, ic, label, value, sub, entity) {
 }
 
 function schema(m, cfg, prefix) {
-  const house = BASE_ART.scene("fedele", prefix).replace("<svg ", '<svg x="112" y="132" width="196" height="140" preserveAspectRatio="xMidYMid slice" ').replace(/viewBox="[^"]*"/, 'viewBox="14 168 392 280"');
+  const house = BASE_ART.scene("fedele", prefix).replace('<rect y="470"', `${wallSiren(m, prefix)}<rect y="470"`).replace("<svg ", '<svg x="112" y="132" width="196" height="140" preserveAspectRatio="xMidYMid slice" ').replace(/viewBox="[^"]*"/, 'viewBox="14 168 392 280"');
   let wires = "", nodes = "";
   let solar = m.solar;
   if (solar.length > 2) solar = [solar[0], { name: tr("Altri {n}", { n: solar.length - 1 }), entity: "", w: solar.slice(1).reduce((a, x) => a + (x.w || 0), 0) }];

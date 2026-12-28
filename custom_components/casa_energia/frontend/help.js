@@ -1,6 +1,10 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.21", [
+    "Allarme sul disegno: la sirena mostra disinserito, inserito e intrusione.",
+    "Nello schema l'ingranaggio non copre più il riquadro di casa.",
+  ]],
   ["0.1.20", [
     "La Card 1 senza grafici attivi non compare più sulla plancia.",
   ]],

@@ -78,6 +78,7 @@ export function normalizeConfig(raw) {
     look: pick(c.look, LOOKS),
     sky: pick(c.sky, SKIES),
     car: c.car !== false,
+    security: { show: obj(c.security).show === true, entity: str(obj(c.security).entity), intrusion: str(obj(c.security).intrusion) },
     panels: c.panels !== false,
     ui: { head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
@@ -188,10 +189,22 @@ export function computeModel(config, states, now) {
   return {
     indicators: c.indicators.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Spia {n}", { n: i + 1 }), on: lit(states[x.entity]) })),
     solar, solarTotal, solarToday, grid, banks, battery, loads, pdc, heat,
+    guard: guard(c.security, states),
     home: c.home.power ? { w: watts(states, c.home.power) } : null,
     alarm: c.status.alarm ? flag(states[c.status.alarm]) : undefined,
     cloud: c.status.cloud ? flag(states[c.status.cloud]) : undefined,
   };
+}
+/* Sirena sul disegno: null = non mostrata, -1 = stato ignoto, 0 = disinserito, 1 = inserito, 2 = intrusione.
+   La centrale dà tutti gli stati; il sensore di intrusione, se c'è, vale sopra di essa. */
+function guard(cfg, states) {
+  if (!cfg.show || (!cfg.entity && !cfg.intrusion)) return null;
+  const trip = states[cfg.intrusion], s = states[cfg.entity];
+  if (known(trip) && ["on", "triggered", "alarm"].includes(trip.state)) return 2;
+  if (!cfg.entity) return known(trip) ? 0 : -1;
+  if (!known(s)) return -1;
+  if (s.state === "triggered") return 2;
+  return /^armed|^(pending|on)$/.test(s.state) ? 1 : 0;
 }
 /* acceso, aperto, attivo o sopra zero */
 const lit = (s) => known(s) && (["on", "open", "home", "playing", "heating", "cooling", "warning", "error", "alarm", "problem"].includes(s.state) || Number(s.state) > 0 && !(s.attributes && s.attributes.unit_of_measurement));

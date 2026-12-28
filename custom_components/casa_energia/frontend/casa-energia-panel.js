@@ -8,7 +8,7 @@ import { addCard, CARD_TYPE } from "./dashboard.js";
 import { tr, setLang, langOf } from "./i18n.js";
 import { NEWS, GUIDE } from "./help.js";
 
-const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Card 1"], ["card1", "wave", "Grafici"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"], ["Aiuto"], ["novita", "bolt", "Novità"], ["guida", "home", "Cosa puoi fare"]];
+const NAV = [["Aspetto"], ["aspetto", "sezione", "Stile e grafico"], ["stato", "cloud", "Barra di stato"], ["allarme", "siren", "Allarme"], ["Energia"], ["sole", "sun", "Impianti solari"], ["batterie", "bat", "Batterie"], ["rete", "grid", "Rete e casa"], ["Card 1"], ["card1", "wave", "Grafici"], ["Consumi"], ["carichi", "plug", "Riquadri e carichi"], ["auto", "car", "Auto"], ["pdc", "pdc", "Pompa di calore"], ["Aiuto"], ["novita", "bolt", "Novità"], ["guida", "home", "Cosa puoi fare"]];
 const PRESETS = [["consumi", "Consumi"], ["prelievi", "Prelievi"], ["produzione", "Produzione"], ["pdc", "Pompa di calore"], ["altro", "Altro grafico"]];
 const POWER = ["sensor", "number", "input_number"], SHOWN = ["sensor", "number", "input_number", "binary_sensor", "cover", "lock", "climate", "person", "input_boolean", "counter"], SWITCH = ["switch", "input_boolean", "light", "fan"], ANY = ["sensor", "binary_sensor", "climate", "select", "input_select", "water_heater"];
 
@@ -307,6 +307,9 @@ class CasaEnergiaPanel extends HTMLElement {
   }
   _page_rete() {
     return `<h2>${tr("Rete e casa")}</h2><p class="lead">${tr("Il contatore e il consumo totale di casa.")}</p><div class="box"><div class="form">${this._text(tr("Nome"), "grid.name", "", tr("Rete"))}${this._entity(tr("Potenza di rete"), "grid.power", POWER, tr("Positiva quando prelevi, negativa quando immetti."))}${this._entity(tr("Tensione di rete"), "grid.voltage", POWER)}<div class="wide">${this._switch(tr("Il sensore è positivo quando immetto"), "grid.invert")}</div></div></div><h4>${tr("Casa")}</h4><div class="box"><div class="form">${this._text(tr("Nome"), "home.name", "", tr("Casa"))}${this._entity(tr("Consumo totale di casa"), "home.power", POWER)}</div></div>`;
+  }
+  _page_allarme() {
+    return `<h2>${tr("Allarme")}</h2><p class="lead">${tr("Una sirena sul disegno: spenta, rossa se l'allarme è inserito, rossa lampeggiante in caso di intrusione. La card la mostra soltanto: non inserisce e non disinserisce.")}</p><div style="margin-bottom:14px">${this._switch(tr("Mostra l'allarme sul disegno"), "security.show")}</div><div class="box"><div class="form">${this._entity(tr("Centrale d'allarme"), "security.entity", ["alarm_control_panel", "binary_sensor", "input_boolean"], tr("Con una centrale (alarm_control_panel) hai tutti gli stati. Con un sensore acceso/spento: acceso = inserito."))}${this._entity(tr("Sensore di intrusione"), "security.intrusion", ["binary_sensor", "input_boolean", "siren", "switch"], tr("Acceso = intrusione in corso, per esempio «la sirena sta suonando». Non usare un sensore di movimento."))}</div></div>`;
   }
   _page_stato() {
     const auto = [["sun", tr("Sole")], ["bat", tr("Batteria")], ["grid", tr("Rete")], ["pdc", tr("Pompa di calore")]];
