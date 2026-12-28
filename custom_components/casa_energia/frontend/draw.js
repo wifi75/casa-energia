@@ -65,9 +65,9 @@ const cabinet = (m, levels, id) => {
   /* riflesso sul vetro e maniglia */
   g += poly("#fff", [P(X, y0 + 6, H - 14), P(X, y0 + 15, H - 14), P(X, y0 + 34, 9), P(X, y0 + 25, 9)], 'opacity=".09"');
   g += line(P(X, y1 - 1.5, 22), P(X, y1 - 1.5, 36), "#7d8a95", 1.8);
-  const o = P(130, 140, 0), t = P(128, 135, H * 0.5 + 12);
+  const o = P(130, 140, 0), t = P(128, 135, H * 0.575 + 12);
   const label = m.battery.soc === null ? "–" : `${moving ? (discharging(m) ? "▼ " : "▲ ") : ""}${Math.round(m.battery.soc)}%`;
-  return `<g data-e="${esc(id)}"><g transform="translate(${o[0]} ${o[1]}) scale(.5) translate(${-o[0]} ${-o[1]})">${g}</g><g transform="translate(${t[0]} ${t[1]})"><rect x="-16" y="-7" width="32" height="13" rx="6.5" fill="#10161c" opacity=".85"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="${col}">${label}</text></g></g>`;
+  return `<g data-e="${esc(id)}"><g transform="translate(${o[0]} ${o[1]}) scale(.575) translate(${-o[0]} ${-o[1]})">${g}</g><g transform="translate(${t[0]} ${t[1]})"><rect x="-16" y="-7" width="32" height="13" rx="6.5" fill="#10161c" opacity=".85"/><text y="3" text-anchor="middle" font-size="8" font-weight="700" fill="${col}">${label}</text></g></g>`;
 };
 
 const car = (x, y, id) => {

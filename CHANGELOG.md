@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6 - 2026-12-28
+
+- Corretta la scritta del pulsante **Gestisci sensori** nel riquadro della tavolozza.
+- Casa 3D: armadio batterie più grande del 15%.
+
 ## 0.1.5 - 2026-12-28
 
 - I riquadri sul disegno hanno misure fisse: non si allargano e non si stringono quando cambiano i valori.

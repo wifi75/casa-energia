@@ -33,3 +33,9 @@ test("lingua dell'utente, inglese se non prevista, numeri e nomi predefiniti", (
   setLang("it");
   assert.equal(tr("Salva"), "Salva");
 });
+
+test("nessun segnaposto resta chiuso fra apici, dove non viene sostituito", () => {
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".js") && f !== "art.js")) {
+    assert.doesNotMatch(readFileSync(new URL(file, dir), "utf8"), /'[^'`\n]*\$\{(tr|say)\([^'\n]*'/, file);
+  }
+});
