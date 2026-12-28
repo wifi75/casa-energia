@@ -51,8 +51,8 @@ art = smaller(art, "const UNIT = 0.85,", "const UNIT = 0.7225,")
 art = smaller(art, 'G("translate(42 264) scale(.89)", oblique())', 'G("translate(47.5 279.35) scale(.7565)", oblique())')
 
 parts = [
-    "// GENERATO da tools/estrai_grafica.py: non modificare a mano.\n"
-    "// Disegno e grafico dalla card Base di Kronoterm (licenza MIT, vedi LICENSE).\n",
+    ("// GENERATO da tools/estrai_grafica.py: non modificare a mano.\n"
+     "// Disegno e grafico dalla card Base di Kronoterm (licenza MIT, vedi LICENSE).\n"),
     func("fmt"), func("esc"), func("nowMinutes"), art,
     *[const(n) for n in ("USE_SLOTS", "USE_STEP", "USE_POINTS", "USE_FULL", "USE_RAMP")],
     *[func(n) for n in ("useData", "usePeaks", "useTicks", "placeLabel", "useColor", "useCurve", "useValue", "useSection")],
