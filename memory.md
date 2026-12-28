@@ -3,11 +3,12 @@
 ## Stato attuale
 
 - **Aggiornato:** 2026-12-28, versione 0.1.25 rilasciata, branch `main`
-- **Fatto per ultimo:** Casa 3D rifatta (casa.js) con bollitore, climatizzatori, colonnina, auto a colori, tetto pieno; prima: riquadri sul disegno trasparenti con cursore, luna che sale e diventa piena, cavo del traliccio lontano dalla sirena; prima: allarme facoltativo sul disegno (sirena a tre stati, pagina Allarme) e ingranaggio libero nello schema; prima: la Card 1 senza grafici attivi non compare sulla plancia; prima: intestazione spenta di partenza e ingranaggio sotto il disegno; prima: riquadri sul disegno a larghezza fissa e stretta, corretti croce e trascinamento; prima: sfondo dei riquadri adattato alle scritte, indicazione del sensore usato sotto le caselle vuote; prima: nuova card «Card 1» (grafici a scelta, 24 ore / 7 / 30 giorni), riquadro FV con la produzione di oggi, scorrimento col dito sui grafici, secondo grafico nella card principale, pagine «Novità» e «Cosa puoi fare», immagini del README
-- **In uso:** installata sul Home Assistant di casa (almeno 0.1.12), Card 1 aggiunta alla plancia; nessun errore nel registro
+- **Fatto per ultimo:** Casa 3D rifatta (0.1.23); scelta del colore dell’unità esterna e tubi dal fianco (0.1.24); tolti i cavi sopra i pannelli (0.1.25). Sull’impianto di casa attivati bollitore e temperatura dell’acqua calda
+- **In uso:** installata sul Home Assistant di casa (almeno 0.1.23), Card 1 aggiunta alla plancia
 - **In corso:** niente di aperto nel codice
-- **Prossimo passo:** guardare a video il riquadro FV e i quattro grafici della Card 1 sulla plancia e correggere ciò che non torna
+- **Prossimo passo:** guardare a video la Casa 3D nuova (bollitore, clima, colonnina, pannelli) e correggere ciò che non torna
 - **Da verificare o in attesa:**
+  - due unità esterne clima con un solo misuratore: resta un solo climatizzatore (proposta aperta l’opzione «Due unità» che girano insieme)
   - resa dei grafici sull'impianto vero (le statistiche a 7 giorni rispondono; i 30 giorni non sono stati provati)
   - scorrimento col dito su un telefono vero (provato solo in browser simulato)
   - proposta aperta: il messaggio «Nessuna statistica per questo sensore» dovrebbe dire quale sensore e cosa scegliere
