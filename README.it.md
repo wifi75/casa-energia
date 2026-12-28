@@ -3,7 +3,7 @@
 [English](README.md) · **Italiano**
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![HACS](https://img.shields.io/badge/HACS-integrazione%20personalizzata-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-integrazione%20personalizzata-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://www.home-assistant.io/integrations/marketplace/)
 [![JavaScript](https://img.shields.io/badge/Card-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Python](https://img.shields.io/badge/Integrazione-Python-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![Licenza](https://img.shields.io/badge/Licenza-MIT-green)](LICENSE)
@@ -36,26 +36,27 @@ L'interfaccia è disponibile in **italiano, inglese, francese, tedesco e spagnol
 
 ## Installazione
 
-Servono **Home Assistant 2026.3 o successivo** e [HACS](https://hacs.xyz/docs/use/) già installato.
+Serve **Home Assistant 2026.3 o successivo**. Dalla **2026.11** HACS è integrato in Home Assistant con il nome **Marketplace**, quindi non c'è altro da installare (per le versioni precedenti vedi [più sotto](#home-assistant-precedente-alla-202611)).
 
-Casa Energia **non è nell'elenco predefinito di HACS**: va aggiunta una volta come repository personalizzato.
+Casa Energia **non è nel catalogo del Marketplace**: va aggiunta una volta dal suo collegamento GitHub. Per farlo Home Assistant chiede di **collegare un account GitHub** (basta quello gratuito).
 
-### 1. Aggiungere il repository a HACS
+### 1. Aggiungere il repository al Marketplace
 
 Modo rapido:
 
-[![Apri in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wifi75&repository=casa-energia&category=integration)
+[![Apri nel Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wifi75&repository=casa-energia&category=integration)
 
 Oppure a mano:
 
-1. Apri **HACS** nel menu laterale.
-2. In alto a destra apri il menu **⋮** e scegli **Archivi digitali personalizzati** (*Custom repositories*).
-3. Archivio: `https://github.com/wifi75/casa-energia` — Tipo: **Integrazione** — premi **Aggiungi**.
+1. Apri **Impostazioni → Marketplace**.
+2. In alto a destra scegli **Aggiungi dal collegamento**.
+3. Se richiesto, **Collega GitHub**: continua, apri il collegamento GitHub mostrato e inserisci il codice.
+4. **Collegamento GitHub:** `https://github.com/wifi75/casa-energia` — premi **Aggiungi**. Se chiede il **Tipo**, scegli **Integrazione**.
 
-### 2. Scaricare e riavviare
+### 2. Installare e riavviare
 
-1. In HACS cerca **Casa Energia**, aprila e premi **Scarica**.
-2. Riavvia Home Assistant (**Impostazioni → Sistema → Riavvia**).
+1. Apri la pagina di **Casa Energia** nel Marketplace, premi **Installa**, controlla la versione e premi di nuovo **Installa**.
+2. Riavvia Home Assistant quando richiesto (**Impostazioni → Sistema → Riavvia**).
 
 ### 3. Aggiungere l'integrazione
 
@@ -77,14 +78,18 @@ type: custom:casa-energia-card
 
 Non serve modificare `configuration.yaml`. Se la card non è nell'elenco, ricarica la pagina (Ctrl+F5) o riavvia l'app.
 
-### Senza HACS
+### Home Assistant precedente alla 2026.11
+
+Il Marketplace integrato non c'è: installa [HACS](https://hacs.xyz/docs/use/), aprilo, scegli **⋮ → Archivi digitali personalizzati**, aggiungi lo stesso collegamento con tipo **Integrazione**, scaricala e riavvia. Poi continua dal punto 3.
+
+### Senza Marketplace
 
 Copia la cartella `custom_components/casa_energia` dentro la cartella `custom_components` della configurazione di Home Assistant, riavvia e continua dal punto 3.
 
 ### Aggiornamento e rimozione
 
-- **Aggiornamento:** apri Casa Energia in HACS, scarica la nuova versione e riavvia.
-- **Rimozione:** togli la card, elimina l'integrazione in **Dispositivi e servizi**, rimuovila da HACS e riavvia.
+- **Aggiornamento:** Home Assistant lo segnala in **Impostazioni → Aggiornamenti**; installalo e riavvia.
+- **Rimozione:** togli la card, elimina l'integrazione in **Dispositivi e servizi**, poi disinstallala dalla sua pagina nel Marketplace (**⋮ → Disinstalla**) e riavvia.
 
 ## Segni dei sensori
 

@@ -1,6 +1,6 @@
 # Casa Energia
 
-Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotovoltaico, batterie, rete e consumi, più una pagina di gestione nel menu laterale. Si distribuisce con HACS dal repository pubblico `wifi75/casa-energia`.
+Integrazione per Home Assistant (dominio `casa_energia`): card animata con fotovoltaico, batterie, rete e consumi, più una pagina di gestione nel menu laterale. Si distribuisce dal repository pubblico `wifi75/casa-energia` con il Marketplace di Home Assistant (dalla 2026.11; prima era HACS). Le etichette dell'interfaccia citate nei README vanno controllate sulla versione corrente di Home Assistant.
 
 ## Struttura
 

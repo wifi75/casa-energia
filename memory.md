@@ -15,4 +15,4 @@
 ## Più avanti
 
 - Far rileggere le traduzioni francese, tedesca e spagnola a chi parla la lingua.
-- Richiesta di inserimento nell'elenco ufficiale di HACS (serve una release).
+- Richiesta di inserimento nel catalogo del Marketplace (serve una release).

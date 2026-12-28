@@ -3,7 +3,7 @@
 **English** · [Italiano](README.it.md)
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![HACS](https://img.shields.io/badge/HACS-custom%20integration-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-custom%20integration-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://www.home-assistant.io/integrations/marketplace/)
 [![JavaScript](https://img.shields.io/badge/Card-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Python](https://img.shields.io/badge/Integration-Python-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -36,26 +36,27 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 ## Installation
 
-You need **Home Assistant 2026.3 or later** and [HACS](https://hacs.xyz/docs/use/) already installed.
+You need **Home Assistant 2026.3 or later**. From **2026.11** HACS is built into Home Assistant as the **Marketplace**, so there is nothing else to install (on older versions, see [below](#home-assistant-older-than-202611)).
 
-Casa Energia is **not in the default HACS list**, so you add it once as a custom repository.
+Casa Energia is **not in the Marketplace catalog**, so you add it once from its GitHub link. For this Home Assistant asks you to **connect a GitHub account** (a free one is enough).
 
-### 1. Add the repository to HACS
+### 1. Add the repository to the Marketplace
 
 The quick way:
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wifi75&repository=casa-energia&category=integration)
+[![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wifi75&repository=casa-energia&category=integration)
 
 Or by hand:
 
-1. Open **HACS** in the sidebar.
-2. Top right, open the **⋮** menu and choose **Custom repositories**.
-3. Repository: `https://github.com/wifi75/casa-energia` — Type: **Integration** — press **Add**.
+1. Open **Settings → Marketplace**.
+2. Top right, select **Add from link**.
+3. If asked, connect GitHub: select **Continue**, open the GitHub link shown and enter the code.
+4. **GitHub link:** `https://github.com/wifi75/casa-energia` — press **Add**. If it asks for the type, choose **Integration**.
 
-### 2. Download and restart
+### 2. Install and restart
 
-1. In HACS search for **Casa Energia**, open it and press **Download**.
-2. Restart Home Assistant (**Settings → System → Restart**).
+1. Open the **Casa Energia** page in the Marketplace, select **Install**, check the version and select **Install** again.
+2. Restart Home Assistant when asked (**Settings → System → Restart**).
 
 ### 3. Add the integration
 
@@ -77,14 +78,18 @@ type: custom:casa-energia-card
 
 No changes to `configuration.yaml` are needed. If the card is not listed, reload the page (Ctrl+F5) or restart the app.
 
-### Without HACS
+### Home Assistant older than 2026.11
+
+There is no built-in Marketplace: install [HACS](https://hacs.xyz/docs/use/), open it, choose **⋮ → Custom repositories**, add the same link with type **Integration**, download it and restart. Then continue from step 3.
+
+### Without the Marketplace
 
 Copy the folder `custom_components/casa_energia` into the `custom_components` folder of your Home Assistant configuration, restart, then continue from step 3.
 
 ### Update and removal
 
-- **Update:** open Casa Energia in HACS, download the new version and restart.
-- **Removal:** remove the card, delete the integration in **Devices & services**, remove it from HACS and restart.
+- **Update:** Home Assistant shows it under **Settings → Updates**; install it and restart.
+- **Removal:** remove the card, delete the integration in **Devices & services**, then uninstall it from its Marketplace page (**⋮ → Uninstall**) and restart.
 
 ## Sensor signs
 
