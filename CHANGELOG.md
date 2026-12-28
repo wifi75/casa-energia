@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19 - 2026-12-28
+
+- Titolo, orologio e icona in alto spenti di partenza (si riaccendono da **Stile e grafico**): la card è più bassa e il disegno sale.
+- Il pulsante dell'aspetto è un piccolo ingranaggio in basso al centro del disegno.
+
 ## 0.1.18 - 2026-12-28
 
 - Lo sfondo dei riquadri sul disegno non sparisce più quando la card si aggiorna mentre non è visibile.

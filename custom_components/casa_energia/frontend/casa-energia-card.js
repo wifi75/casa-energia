@@ -13,6 +13,10 @@ const CSS = `
 .sec{border-top:1px solid var(--hair)}
 ${CHART_CSS}
 .two{border-top:1px solid var(--hair)}
+.nohead .hd{display:none}.nohead .top{padding-top:10px}.stage.nohead .top::before{inset:0 0 -10px}
+.stage.nohead:not([data-look=schema]) .in{margin-top:-9%!important}
+.nohead .pal{top:auto;bottom:8px;right:auto;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:rgba(10,18,28,.55)}
+.nohead .pal .i{width:15px;height:15px}
 .blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.15}}
 :is(.v,.kv>div)[data-al=left]{text-align:left}:is(.v,.kv>div)[data-al=center]{text-align:center}:is(.v,.kv>div)[data-al=right]{text-align:right}
 :is(.v,.kv>div)[data-al=left] small{justify-content:flex-start}:is(.v,.kv>div)[data-al=center] small{justify-content:center}:is(.v,.kv>div)[data-al=right] small{justify-content:flex-end}
@@ -160,6 +164,10 @@ class CasaEnergiaCard extends HTMLElement {
     const attrs = this._attrs(c, m);
     for (const [k, v] of Object.entries(attrs)) if (stage.getAttribute(k) !== v) stage.setAttribute(k, v);
     stage.classList.toggle("no-unit", !m.pdc);
+    /* senza titolo e orologio il disegno sale e l'ingranaggio sta in basso al centro del disegno */
+    stage.classList.toggle("nohead", !c.ui.head);
+    const pal = this.shadowRoot.querySelector(".pal"), home = c.ui.head ? this.shadowRoot.querySelector("ha-card") : this.shadowRoot.querySelector(".scene");
+    if (pal.parentNode !== home) home.appendChild(pal);
     if (sig !== this._key) this.shadowRoot.querySelector("[data-p=scene]").innerHTML = drawScene(m, c, this._prefix);
     this._key = sig;
     const order = c.ui.order.join();
@@ -216,7 +224,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _build() {
-    this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card class="quick"><div class="scn stage"><div class="scene"><div class="in"><div data-p="scene"></div><div data-p="pv"></div><div data-p="over"></div></div><div class="top"><div class="hd"><span class="box">${icon("generic")}</span><div data-p="title"></div><div class="clk" data-p="clk"></div></div><div class="bar" data-p="bar"></div></div></div><div data-p="below"></div><div data-p="banks"></div><div data-p="loads"></div><div data-p="chart"></div></div><button type="button" class="pal" data-act="palette" aria-label="${tr("Cambia aspetto")}">${icon("palette")}</button><div class="pop" role="dialog" hidden></div></ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${BASE_STYLE}${CSS}</style><ha-card class="quick"><div class="scn stage"><div class="scene"><div class="in"><div data-p="scene"></div><div data-p="pv"></div><div data-p="over"></div></div><div class="top"><div class="hd"><span class="box">${icon("generic")}</span><div data-p="title"></div><div class="clk" data-p="clk"></div></div><div class="bar" data-p="bar"></div></div></div><div data-p="below"></div><div data-p="banks"></div><div data-p="loads"></div><div data-p="chart"></div></div><button type="button" class="pal" data-act="palette" aria-label="${tr("Cambia aspetto")}">${icon("gear")}</button><div class="pop" role="dialog" hidden></div></ha-card>`;
     /* nello schema l'intestazione sta sopra il disegno, non dentro */
     if (this._c.look === "schema") this.shadowRoot.querySelector(".top").style.position = "static", this.shadowRoot.querySelector(".scene").prepend(this.shadowRoot.querySelector(".top"));
   }

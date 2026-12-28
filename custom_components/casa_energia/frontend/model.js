@@ -79,7 +79,7 @@ export function normalizeConfig(raw) {
     sky: pick(c.sky, SKIES),
     car: c.car !== false,
     panels: c.panels !== false,
-    ui: { bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
+    ui: { head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     solar_today: str(c.solar_today),

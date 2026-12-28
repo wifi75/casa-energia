@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.19", [
+    "Card più bassa: titolo e orologio si accendono solo se vuoi, l'ingranaggio sta sotto il disegno.",
+  ]],
   ["0.1.18", [
     "Corretto lo sfondo dei riquadri che a volte spariva.",
   ]],
@@ -39,7 +42,7 @@ export const GUIDE = [
     "Tre disegni: Casa 3D, Casa in sezione, Schema impianto.",
     "Fotovoltaico, batterie, rete, casa, pompa di calore, auto e qualsiasi altro carico, ognuno facoltativo.",
     "Accendi e spegni i carichi dalla card, con conferma se la vuoi.",
-    "Nel pulsante tavolozza cambi disegno, grafici, auto e pannelli.",
+    "Con l'ingranaggio sulla card cambi disegno, grafici, auto e pannelli.",
   ]],
   ["Card 1: i grafici", [
     "Aggiungi quanti grafici vuoi, con nome, sensore, colore e ordine a tua scelta; ognuno si può nascondere.",

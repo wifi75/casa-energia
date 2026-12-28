@@ -26,7 +26,7 @@ The interface is available in **English, Italian, French, German and Spanish**, 
 
 ## Features
 
-- Three drawing styles, chosen from the palette button on the card.
+- Three drawing styles, chosen from the small gear on the card.
 - A tile for **any sensor** (power, temperature, litres, doors…), grouped into sections with the titles you like.
 - Optional on/off switch on each tile, with confirmation.
 - Custom indicators in the status bar; card sections can be hidden and reordered; names, icons and colours are editable.

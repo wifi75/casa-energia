@@ -26,7 +26,7 @@ L'interfaccia è disponibile in **italiano, inglese, francese, tedesco e spagnol
 
 ## Cosa fa
 
-- Tre stili di disegno, scelti dal pulsante tavolozza sulla card.
+- Tre stili di disegno, scelti dal piccolo ingranaggio sulla card.
 - Un riquadro per **qualsiasi sensore** (potenza, temperatura, litri, porte…), raggruppati in sezioni con il titolo che vuoi.
 - Interruttore acceso/spento facoltativo su ogni riquadro, con conferma.
 - Spie personalizzate nella barra di stato; sezioni della card da nascondere e riordinare; nomi, icone e colori modificabili.
