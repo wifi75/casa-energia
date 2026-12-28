@@ -5,6 +5,20 @@ import { PERIODS } from "./stats.js";
 export { PERIODS };
 export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["schema", "Schema impianto"]];
 export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
+const percent = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : fallback);
+
+/* Quanto è notte fonda: 0 al tramonto e all'alba, 1 a metà notte. Orari in minuti dalla mezzanotte. */
+export function nightDepth(now, set, rise) {
+  const len = (rise - set + 1440) % 1440, past = (now - set + 1440) % 1440;
+  return len && past < len ? Math.sin((Math.PI * past) / len) : 0;
+}
+
+/* La luna: falce a 0, piena a 1. Il secondo arco è il confine tra luce e ombra. */
+export function moonPath(f) {
+  const r = 11.5, k = Math.round((-0.55 + 1.55 * Math.max(0, Math.min(1, f))) * 100) / 100;
+  return `M0-${r}A${r} ${r} 0 0 0 0 ${r}A${Math.round(Math.abs(k) * r * 100) / 100} ${r} 0 0 ${k < 0 ? 1 : 0} 0-${r}z`;
+}
+
 export const SKIES = [["auto", "Automatico"], ["day", "Sempre giorno"], ["night", "Sempre notte"]];
 export const KINDS = [["generic", "Generico"], ["plug", "Prese"], ["pdc", "Pompa di calore"], ["car", "Auto"], ["wash", "Lavatrice"], ["dry", "Asciugatrice"], ["dish", "Lavastoviglie"], ["lamp", "Luci / giardino"], ["clima", "Climatizzatore"]];
 export const KIND_COLOR = { generic: "#94a3b8", plug: "#5aa9ff", pdc: "#ff8a3c", car: "#22d3ee", wash: "#f472b6", dry: "#a78bfa", dish: "#c084fc", lamp: "#a3e635", clima: "#2dd4bf" };
@@ -80,7 +94,7 @@ export function normalizeConfig(raw) {
     car: c.car !== false,
     security: { show: obj(c.security).show === true, entity: str(obj(c.security).entity), intrusion: str(obj(c.security).intrusion) },
     panels: c.panels !== false,
-    ui: { head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
+    ui: { box_alpha: percent(ui.box_alpha, 100), head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     solar_today: str(c.solar_today),

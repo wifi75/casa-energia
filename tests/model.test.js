@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeModel, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits, say } from "../custom_components/casa_energia/frontend/model.js";
+import { computeModel, moonPath, nightDepth, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits, say } from "../custom_components/casa_energia/frontend/model.js";
 
 const st = (v, unit = "W", extra = {}) => ({ state: String(v), attributes: { unit_of_measurement: unit, ...extra } });
 const NOW = new Date("2026-12-28T11:45:00Z").getTime();
@@ -157,4 +157,15 @@ test("allarme: disinserito, inserito, intrusione", () => {
   assert.deepEqual(["disarmed", "arming", "armed_away", "armed_home", "pending", "triggered", "unavailable"].map((x) => at(x)), [0, 0, 1, 1, 1, 2, -1]);
   assert.equal(at("disarmed", "on"), 2);
   assert.equal(computeModel(normalizeConfig({ security: { entity: "alarm_control_panel.a" } }), {}, 0).guard, null);
+});
+
+test("riquadri trasparenti di partenza, luna piena a metà notte", () => {
+  assert.equal(normalizeConfig({}).ui.box_alpha, 100);
+  assert.equal(normalizeConfig({ ui: { box_alpha: 0 } }).ui.box_alpha, 0);
+  assert.equal(normalizeConfig({ ui: { box_alpha: 250 } }).ui.box_alpha, 100);
+  assert.equal(nightDepth(0, 17 * 60, 7 * 60), 1); // tramonto alle 17, alba alle 7: a mezzanotte
+  assert.equal(nightDepth(12 * 60, 17 * 60, 7 * 60), 0);
+  assert.ok(nightDepth(18 * 60, 17 * 60, 7 * 60) < nightDepth(22 * 60, 17 * 60, 7 * 60));
+  assert.match(moonPath(0), / 0 0 1 0-11\.5z$/); // falce
+  assert.match(moonPath(1), /A11\.5 11\.5 0 0 0 0-11\.5z$/); // piena
 });

@@ -1,12 +1,14 @@
 import { BASE_STYLE, esc, nowMinutes } from "./art.js";
 import { chartBox, listenCharts, CHART_CSS } from "./charts.js";
 import "./casa-energia-card1.js";
-import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration, say } from "./model.js";
+import { LOOKS, CHART_KINDS, computeModel, normalizeConfig, fmtPower, fmtNum, duration, say, moonPath, nightDepth } from "./model.js";
 import { drawScene, icon } from "./draw.js";
 import { tr, setLang, langOf } from "./i18n.js";
 import { watchConfig, saveConfig } from "./store.js";
 
 const LOCAL = "casa-energia:aspetto"; // scelte di chi non è amministratore: solo su questo dispositivo
+const MOON_RISE = 62; // di quanto sale la luna a notte fonda, nelle misure del disegno
+
 const CSS = `
 .ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -27,7 +29,14 @@ ${CHART_CSS}
 .fv,.fv[data-moved]{width:max-content;justify-content:center;white-space:nowrap}
 .fv{gap:6px;padding:3px 9px 3px 7px;right:auto;left:50%;transform:translateX(-50%)}.fv em{font-style:normal}.fv b{font-size:15px;font-weight:700}.fv .now{color:#ffd23f}.fv>span+s+span{color:#cbd5df}.fv>span+s+span b{color:#fff}.fv s{width:1px;height:14px;background:rgba(255,255,255,.28);text-decoration:none}.fv.wide em{display:none}
 :is(.v,.fv)[data-moved]{right:auto;bottom:auto;max-width:none;transform:none;transform-origin:top left;margin:0}
-.v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px;background:rgba(12,24,38,.66);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.v[data-moved]::before{content:"";position:absolute;z-index:-1;inset:-7px -8px;border-radius:12px}
+/* sfondo dei riquadri: --bg va da 1 (pieno) a 0 (trasparente), lo sceglie il cursore in «Stile e grafico» */
+.stage .v.v[data-box]::before{content:"";position:absolute;z-index:-1;border-radius:12px;background:rgba(12,24,38,calc(.66*var(--bg,0)));box-shadow:0 0 0 1px rgba(255,255,255,calc(.14*var(--bg,0)))}
+.stage .fv[data-box]{background:rgba(24,22,12,calc(.86*var(--bg,0)));box-shadow:0 0 0 1px rgba(255,209,82,calc(.6*var(--bg,0))),0 0 14px rgba(255,200,60,calc(.4*var(--bg,0)));text-shadow:0 1px 6px rgba(5,10,16,.9)}
+:host([preview]) .stage .v.v[data-box]:hover::before,:host([preview]) .stage .fv[data-box]:hover{box-shadow:0 0 0 1.5px #5aa9ff}
+/* di giorno il cielo è chiaro: senza sfondo serve un'ombra più decisa sotto le scritte */
+.stage[data-sky=giorno] .v[data-box]{text-shadow:0 1px 2px rgba(5,22,45,.85),0 0 9px rgba(5,22,45,.6)}
+[data-sky=notte] .astro{transform:translate(calc(var(--sx) - var(--rise,0px)*.6),calc(var(--sy) - var(--rise,0px)));transition:transform 2s}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
 :host([preview]) :is(.v,.fv)[data-box] *{cursor:move!important}
 :host([preview]) :is(.v,.fv)[data-box]{cursor:move!important;touch-action:none;user-select:none;pointer-events:auto}
@@ -172,6 +181,8 @@ class CasaEnergiaCard extends HTMLElement {
     if (pal.parentNode !== home) home.appendChild(pal);
     if (sig !== this._key) this.shadowRoot.querySelector("[data-p=scene]").innerHTML = drawScene(m, c, this._prefix);
     this._key = sig;
+    const moon = moonPath(this._depth(c));
+    for (const el of this.shadowRoot.querySelectorAll("[data-p=scene] .moon")) if (el.getAttribute("d") !== moon) el.setAttribute("d", moon);
     const order = c.ui.order.join();
     if (stage.dataset.order !== order) {
       for (const k of c.ui.order) stage.appendChild(stage.querySelector(`:scope > [data-p=${k === "values" ? "below" : k}]`));
@@ -243,6 +254,15 @@ class CasaEnergiaCard extends HTMLElement {
     return (rise < set ? now > rise && now < set : now > rise || now < set) ? "giorno" : "notte";
   }
 
+  /* 0…1: quanto la notte è fonda, per alzare e riempire la luna. Con «Sempre notte» è piena. */
+  _depth(c) {
+    if (this._sky(c) !== "notte") return 0;
+    if (c.sky === "night") return 1;
+    const h = this._hass, zone = h.config && h.config.time_zone, sun = h.states["sun.sun"];
+    const at = (key, fallback) => { const d = new Date((sun && sun.attributes && sun.attributes[key]) || NaN); return Number.isNaN(d.getTime()) ? fallback : nowMinutes(zone, d); };
+    return nightDepth(nowMinutes(zone), at("next_setting", 1050), at("next_rising", 450));
+  }
+
   _attrs(c, m) {
     const pv = Math.min(1, (m.solarTotal || 0) / 6000);
     const panels = c.panels && m.solar.length > 0;
@@ -250,7 +270,7 @@ class CasaEnergiaCard extends HTMLElement {
       "data-look": { casa: "fedele", sezione: "mista", schema: "schema" }[c.look], "data-fn": m.heat, "data-run": m.pdc && m.pdc.active ? "on" : "off",
       "data-sky": this._sky(c), "data-color": "grigio", "data-solar": panels ? "on" : "off", "data-pv": panels && m.solarTotal > 30 ? "on" : "off",
       "data-none": m.pdc ? "dhw" : "dhw floor", "data-hide": "dhw floor hz",
-      style: `--hz:55;--acc:${this._headline(m, c).color};--pvp:${pv.toFixed(1)}`,
+      style: `--bg:${(100 - c.ui.box_alpha) / 100};--rise:${Math.round(this._depth(c) * MOON_RISE)}px;--hz:55;--acc:${this._headline(m, c).color};--pvp:${pv.toFixed(1)}`,
     };
   }
 

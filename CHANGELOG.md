@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.22 - 2026-12-28
+
+- I riquadri sul disegno sono trasparenti; il cursore **Trasparenza dei riquadri sul disegno** (pagina **Stile e grafico**) va da sfondo pieno a sole scritte. Nell'anteprima il bordo compare passando col mouse.
+- Di notte la luna sale e si riempie, fino a piena a metà notte.
+- Nella casa 3D il cavo del traliccio entra in basso nel muro e non finisce più sotto la sirena.
+
 ## 0.1.21 - 2026-12-28
 
 - Allarme facoltativo sul disegno (pagina **Allarme**): sirena spenta, rossa se inserito, rossa lampeggiante in caso di intrusione; solo visualizzazione.

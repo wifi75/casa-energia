@@ -127,7 +127,8 @@ const carLoad = (m) => m.loads.find((l) => l.kind === "car");
 
 function casa(m, cfg, prefix) {
   let extra = "";
-  if (m.grid) extra += pylon(34, 290, 0.82) + flow(`M34 318C50 370 70 352 ${P(0, 120, 30)}`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6);
+  if (m.grid) extra += pylon(34, 290, 0.82) + flow(`M34 318C44 366 72 350 ${P(0, 122, 4)}`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
+    + `<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 .52 0 1 ${P(0, 122, 6).join(" ")})" fill="#cbd4dc" stroke="#6d7985"/>`; // la cassetta dove entra, lontana dalla sirena
   const levels = bankLevels(m);
   if (levels.length) {
     extra += flow(`M${P(121, 122, 36)}L${P(128, 122, 39)}`, batColor(m), m.battery.dir !== "idle", discharging(m), 2);
