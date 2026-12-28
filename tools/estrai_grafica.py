@@ -117,6 +117,10 @@ art = smaller(art, "const mods = [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u,
     "const mods = opt.fullRoof\n      ? Array.from({ length: 8 }, (_, i) => [[2 + i * 20.4, 1.5, 19.2, 32], [2 + i * 20.4, 35, 19.2, 32]]).flat()\n"
     "      : [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u, 5, 20, 28.5], [u, 34.5, 20, 28.5]]);\n")
 
+# sul tetto niente percorsi di cavo (sembravano una griglia): resta solo la discesa dalla gronda al quadro
+art = smaller(art, "const run = (y) => `M${[T(63, y, 3), T(126, y, 3), T(126, 101, 3), P(121, 101, HH - 12),", "const drop = `M${[T(126, 101, 3), P(121, 101, HH - 12),")
+art = smaller(art, "${energy([run(132.5), run(42)])}", "${energy([drop])}")
+
 UNITA = '''/* unità esterna, girata di 90°: la griglia guarda davanti; sta al bordo destro del pavimento */
     const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);
     const wide = U(54), deep = U(DEPTH_ISO);

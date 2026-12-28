@@ -301,8 +301,8 @@ const BASE_ART = (() => {
     s += poly("#48535e", T(-9, f), T(60, f), T(60, f, -7), T(-9, f, -7)) + poly("#59656f", T(60, f), T(129, f), T(129, f, -7), T(60, f, -7)) + poly("#252d35", T(129, f), T(129, bk), T(129, bk, -5), T(129, f, -7));
     s += `<polyline points="${pts(T(-9, f), T(60, f), T(129, f))}" fill="none" stroke="#c3ced9" stroke-opacity=".75" stroke-width="1.1"/><path d="${seg(T(60, f), T(60, bk))}" stroke="#c3ced9" stroke-opacity=".6" stroke-width="1.3"/>`;
     /* linea dei pannelli: scende fra i moduli, segue la gronda e arriva al quadro sulla parete */
-    const run = (y) => `M${[T(63, y, 3), T(126, y, 3), T(126, 101, 3), P(121, 101, HH - 12), P(121, 101, 52)].map((p) => p.map(n).join(" ")).join("L")}`;
-    s += `<g class="pv">${beams(152, 188, [T(70, 146, 2), T(82, 122, 2), T(70, 52, 2), T(88, 26, 2)], [[T(62, 156, 2), T(123, 156, 2), T(123, 114, 2), T(62, 114, 2)], [T(62, 62, 2), T(123, 62, 2), T(123, 4, 2), T(62, 4, 2)]])}${energy([run(132.5), run(42)])}${G(`matrix(${c} -${sn} 0 1 ${n(R[0])} ${n(R[1])})`, box(47.5, 24, 9.5, 15))}</g>`;
+    const drop = `M${[T(126, 101, 3), P(121, 101, HH - 12), P(121, 101, 52)].map((p) => p.map(n).join(" ")).join("L")}`;
+    s += `<g class="pv">${beams(152, 188, [T(70, 146, 2), T(82, 122, 2), T(70, 52, 2), T(88, 26, 2)], [[T(62, 156, 2), T(123, 156, 2), T(123, 114, 2), T(62, 114, 2)], [T(62, 62, 2), T(123, 62, 2), T(123, 4, 2), T(62, 4, 2)]])}${energy([drop])}${G(`matrix(${c} -${sn} 0 1 ${n(R[0])} ${n(R[1])})`, box(47.5, 24, 9.5, 15))}</g>`;
     s += '<g class="k-unit">';
     /* unità esterna, girata di 90°: la griglia guarda davanti; sta al bordo destro del pavimento */
     const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);

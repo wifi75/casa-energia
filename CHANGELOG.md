@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.25 - 2026-12-28
+
+- Nella Casa 3D tolto il percorso dei cavi sopra i pannelli, che sembrava una griglia: resta la discesa dalla gronda al quadro.
+
 ## 0.1.24 - 2026-12-28
 
 - Colore a scelta per l'unità esterna della pompa di calore (pagina **Pompa di calore**).
