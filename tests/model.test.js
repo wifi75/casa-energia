@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeModel, moonPath, nightDepth, normalizeConfig, defaultConfig, fmtPower, duration , fieldKind, unitFits, say } from "../custom_components/casa_energia/frontend/model.js";
@@ -179,4 +180,12 @@ test("bollitore, colonnina e colore dell'auto", () => {
   const m = computeModel(cfg, { "binary_sensor.acs": { state: "on", attributes: {} }, "sensor.t": { state: "48", attributes: {} } }, 0);
   assert.deepEqual([m.tank.on, m.tank.temp], [true, 48]);
   assert.equal(computeModel(cfg, {}, 0).tank.on, false);
+});
+
+test("le linee animate ripartono senza scatti", () => {
+  const read = (f) => readFileSync(new URL(`../custom_components/casa_energia/frontend/${f}`, import.meta.url), "utf8");
+  const shift = Number(read("casa-energia-card.js").match(/@keyframes scorri\{to\{stroke-dashoffset:-(\d+)\}/)[1]);
+  const dashes = [...`${read("casa.js")}${read("draw.js")}`.matchAll(/class="ff[^`]*?stroke-dasharray="(\d+) (\d+)"/g)];
+  assert.ok(dashes.length >= 3);
+  for (const [, a, b] of dashes) assert.equal(shift % (Number(a) + Number(b)), 0, `tratteggio ${a} ${b}`);
 });

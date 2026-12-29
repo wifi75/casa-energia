@@ -10,7 +10,7 @@ const LOCAL = "casa-energia:aspetto"; // scelte di chi non è amministratore: so
 const MOON_RISE = 62; // di quanto sale la luna a notte fonda, nelle misure del disegno
 
 const CSS = `
-.ff{animation:flow 1.4s linear infinite}.ff.rev{animation-direction:reverse}.rot{animation:spin 2s linear infinite}
+.ff{animation:scorri 1.25s linear infinite}.ff.rev{animation-direction:reverse}@keyframes scorri{to{stroke-dashoffset:-32}}.rot{animation:spin 2s linear infinite}
 .no-unit .k-unit{display:none}[hidden]{display:none!important}.bar{grid-auto-columns:minmax(72px,1fr);overflow-x:auto;scrollbar-width:none}.bar>div{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sec{border-top:1px solid var(--hair)}
 ${CHART_CSS}

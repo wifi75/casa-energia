@@ -238,7 +238,7 @@ const BASE_ART = (() => {
     s += part("dhw", tank(180, 262, 44, 84));
     s += '<path d="M166 246h34l-34 60zM300 246h40l-64 122h-30v-14z" fill="#fff" opacity=".045"/>';
     /* unità esterna */
-    s += '<g class="k-unit">';
+    s += '<g class="k-unit" transform="translate(78 373) scale(.85) translate(-78 -373)">';
     s += '<ellipse cx="78" cy="373" rx="68" ry="6" fill="url(#shad)"/><rect x="14" y="366" width="128" height="7" rx="1.5" fill="url(#slab)"/><ellipse cx="77" cy="366.5" rx="58" ry="2.6" fill="#000" opacity=".45"/>';
     s += vapor(110, 1, "translate(24 262)") + G("translate(47.5 279.35) scale(.7565)", oblique());
     s += stream([282, 300, 318, 336].map((y) => `M98 ${y}c16 -3 20 7 34 5s16 5 24 5`), 98, 0, 156, 0) + drip([34, 56, 81, 102, 122], 364);

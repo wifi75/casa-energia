@@ -54,7 +54,7 @@ function sezione(m, cfg, prefix) {
     extra += `<g data-e="${esc(plugs.power)}" transform="translate(360 334)"><rect width="30" height="34" rx="4" fill="#394653"/><circle cx="15" cy="13" r="7" fill="#e9eef2"/><path d="M12 13h.1M18 13h.1" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><text x="15" y="30" font-size="7.5" fill="#8cc4ff" text-anchor="middle">${p.n}${p.u}</text></g>`;
   }
   if (m.home) extra += flow("M222 264H250Q256 264 256 270V326", C.home, m.home.w > 10, false, 2);
-  if (m.grid) extra += pylon(30, 180, 0.62) + flow("M30 244C40 290 100 250 156 252", C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.4);
+  if (m.grid) extra += pylon(24, 236, 0.7, 1.28) + flow("M24 263C46 298 102 252 156 252", C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.4);
   extra += siren(m.guard, 234, 220, 0, 1.8, 2.2, 1.05, prefix);
   return svg.replace('<rect y="430"', `${extra}<rect y="430"`);
 }

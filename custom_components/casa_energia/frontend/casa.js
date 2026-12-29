@@ -36,7 +36,7 @@ export const discharging = (m) => m.battery && m.battery.dir === "discharge";
 export const batColor = (m) => (discharging(m) ? C.out : C.bat);
 export const bankLevels = (m) => (m.banks.length ? m.banks.map((b) => b.level ?? m.battery.soc) : m.battery ? [m.battery.soc] : []).slice(0, 3);
 
-export const pylon = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="101" rx="30" ry="6" fill="#000" opacity=".4" style="filter:blur(3px)"/><path d="M-22 100-6 8 0 0 6 8 22 100M-6 8H6M-18 78 13 52M18 78-13 52M-13 52 9 30M13 52-9 30M-28 22H28M-22 40H22M-28 22-8 14M28 22 8 14M-22 40-9 32M22 40 9 32" stroke="#c3ced9" stroke-width="2.2"/><g fill="#818cf8"><circle cx="-28" cy="26" r="2.8"/><circle cx="28" cy="26" r="2.8"/><circle cx="-22" cy="44" r="2.8"/><circle cx="22" cy="44" r="2.8"/></g></g>`;
+export const pylon = (x, y, k, ky = k) => `<g transform="translate(${x} ${y}) scale(${k} ${ky})" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="101" rx="30" ry="6" fill="#000" opacity=".4" style="filter:blur(3px)"/><path d="M-22 100-6 8 0 0 6 8 22 100M-6 8H6M-18 78 13 52M18 78-13 52M-13 52 9 30M13 52-9 30M-28 22H28M-22 40H22M-28 22-8 14M28 22 8 14M-22 40-9 32M22 40 9 32" stroke="#c3ced9" stroke-width="2.2"/><g fill="#818cf8"><circle cx="-28" cy="26" r="2.8"/><circle cx="28" cy="26" r="2.8"/><circle cx="-22" cy="44" r="2.8"/><circle cx="22" cy="44" r="2.8"/></g></g>`;
 
 /* Sirena dell'allarme. Sul muro di sinistra della casa 3D segue la prospettiva (b = pendenza del muro,
    (dx, dy) = quanto sporge); nella sezione è vista di fronte. */
