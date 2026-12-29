@@ -265,9 +265,9 @@ export function casa(m, cfg, prefix) {
   /* il traliccio sta dietro la pompa di calore; il cavo entra dal quadretto sul muro di destra */
   let behind = "";
   if (m.grid) {
-    /* lontano dalla casa, quindi più piccolo */
-    const [ax, ay] = pylonPoint(368, 196, 0.6, 1.08, "iso", 21, 33, TURN);
-    behind = pylon(368, 196, 0.6, 1.08, "iso", TURN) + flow(`M${f(ax)} ${f(ay)}C352 268 316 318 286 300`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
+    /* in fondo, lontano dalla casa: piccolo, velato e con i piedi sulle colline */
+    const [ax, ay] = pylonPoint(374, 210, 0.4, 0.72, "iso", 21, 33, TURN);
+    behind = `<g opacity=".85">${pylon(374, 210, 0.4, 0.72, "iso", TURN)}</g>` + flow(`M${f(ax)} ${f(ay)}C${f(ax - 12)} ${f(ay + 48)} 316 316 286 300`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.2)
       + '<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 -.52 0 1 286 300)" fill="#cbd4dc" stroke="#6d7985"/>';
   }
   if (m.pdc) extra += paint(cfg.pdc.color) + pipes(m, indoor);
