@@ -2,7 +2,7 @@
 import { BASE_ART, esc } from "./art.js";
 import { fmtPower, fmtNum, duration, say } from "./model.js";
 import { tr } from "./i18n.js";
-import { C, casa, flow, pylon, siren, wallSiren, batColor, charging, discharging, bankLevels } from "./casa.js";
+import { C, casa, flow, pylon, pylonPoint, siren, wallSiren, batColor, charging, discharging, bankLevels } from "./casa.js";
 
 export { flow };
 
@@ -34,6 +34,14 @@ const appliance = (x, y, color, on, kind, id) => {
 function sezione(m, cfg, prefix) {
   let svg = BASE_ART.scene("mista", prefix);
   let extra = "";
+  if (m.grid) {
+    /* il traliccio sta in fondo, dietro la pompa di calore; la linea arriva da fuori */
+    const at = (X, t) => pylonPoint(94, 228, 0.62, 1.14, "front", X, t).map((v) => v.toFixed(1));
+    const wires = [[-27, 13], [-21, 33]].map(([X, t], i) => `<path d="M0 ${222 + i * 26}Q48 ${252 + i * 28} ${at(X, t).join(" ")}" fill="none" stroke="#3a444e" stroke-width=".9" opacity=".7"/>`).join("");
+    const [ax, ay] = at(21, 33);
+    svg = svg.replace("<!--dietro-->", wires + pylon(94, 228, 0.62, 1.14, "front"));
+    extra += flow(`M${ax} ${ay}C128 292 140 252 156 252`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.4);
+  }
   if (m.solar.length) {
     extra += `<rect x="182" y="256" width="40" height="17" rx="2.5" fill="#e9eef2"/><rect x="186" y="260" width="20" height="9" rx="1" fill="#112233"/><path d="M188 266l4-4 4 3 4-5 4 3" stroke="#4ade80" fill="none"/><circle cx="215" cy="264.5" r="2" fill="#4ade80"/>`;
     extra += flow("M157 270V256H182", C.sun, m.solarTotal > 10, false, 2);
@@ -54,7 +62,6 @@ function sezione(m, cfg, prefix) {
     extra += `<g data-e="${esc(plugs.power)}" transform="translate(360 334)"><rect width="30" height="34" rx="4" fill="#394653"/><circle cx="15" cy="13" r="7" fill="#e9eef2"/><path d="M12 13h.1M18 13h.1" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><text x="15" y="30" font-size="7.5" fill="#8cc4ff" text-anchor="middle">${p.n}${p.u}</text></g>`;
   }
   if (m.home) extra += flow("M222 264H250Q256 264 256 270V326", C.home, m.home.w > 10, false, 2);
-  if (m.grid) extra += pylon(24, 236, 0.7, 1.28) + flow("M24 263C46 298 102 252 156 252", C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.4);
   extra += siren(m.guard, 234, 220, 0, 1.8, 2.2, 1.05, prefix);
   return svg.replace('<rect y="430"', `${extra}<rect y="430"`);
 }

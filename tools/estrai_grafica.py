@@ -121,14 +121,15 @@ art = smaller(art, "const mods = [5, 26, 95.5, 116.5, 137.5].flatMap((u) => [[u,
 art = smaller(art, "const run = (y) => `M${[T(63, y, 3), T(126, y, 3), T(126, 101, 3), P(121, 101, HH - 12),", "const drop = `M${[T(126, 101, 3), P(121, 101, HH - 12),")
 art = smaller(art, "${energy([run(132.5), run(42)])}", "${energy([drop])}")
 
-# sezione: unità esterna più piccola del 15%, appoggiata dov'era
+# sezione: unità esterna più piccola e più a sinistra; davanti a lei un segnaposto per il traliccio
 i = art.index('<g class="k-unit">', art.index("const mista = () => {"))
-art = art[:i] + '<g class="k-unit" transform="translate(78 373) scale(.85) translate(-78 -373)">' + art[i + len('<g class="k-unit">'):]
+art = art[:i] + '<!--dietro--><g class="k-unit" transform="translate(56 373) scale(.765) translate(-78 -373)">' + art[i + len('<g class="k-unit">'):]
 
 UNITA = '''/* unità esterna, girata di 90°: la griglia guarda davanti; sta al bordo destro del pavimento */
     const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);
     const wide = U(54), deep = U(DEPTH_ISO);
     const x0 = 172, x1 = x0 + wide, y0 = -18, y1 = y0 + deep, mid = x0 + wide / 2;
+    s += '<!--dietro-->';
     s += `<polygon points="${pts(P(x0 - U(5), y1 + U(5)), P(x1 + U(5), y1 + U(5)), P(x1 + U(10), y0), P(x0, y0))}" fill="#000" opacity=".55" filter="url(#b4)"/>`;
     s += G(`translate(${P(mid, y0 + deep / 2, uh).map(n).join(" ")}) scale(${n4(U(0.75))})`, vapor(86, 0.9));
     const top = pts(P(x0, y0, uh), P(x1, y0, uh), P(x1, y1, uh), P(x0, y1, uh));

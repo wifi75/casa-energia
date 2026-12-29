@@ -36,7 +36,38 @@ export const discharging = (m) => m.battery && m.battery.dir === "discharge";
 export const batColor = (m) => (discharging(m) ? C.out : C.bat);
 export const bankLevels = (m) => (m.banks.length ? m.banks.map((b) => b.level ?? m.battery.soc) : m.battery ? [m.battery.soc] : []).slice(0, 3);
 
-export const pylon = (x, y, k, ky = k) => `<g transform="translate(${x} ${y}) scale(${k} ${ky})" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="101" rx="30" ry="6" fill="#000" opacity=".4" style="filter:blur(3px)"/><path d="M-22 100-6 8 0 0 6 8 22 100M-6 8H6M-18 78 13 52M18 78-13 52M-13 52 9 30M13 52-9 30M-28 22H28M-22 40H22M-28 22-8 14M28 22 8 14M-22 40-9 32M22 40 9 32" stroke="#c3ced9" stroke-width="2.2"/><g fill="#818cf8"><circle cx="-28" cy="26" r="2.8"/><circle cx="28" cy="26" r="2.8"/><circle cx="-22" cy="44" r="2.8"/><circle cx="22" cy="44" r="2.8"/></g></g>`;
+/* Traliccio a quattro gambe. (x, y) è la cima, k e ky larghezza e altezza (100 unità). La vista dice come si
+   proiettano lato (X), profondità (Y, positiva verso chi guarda) e discesa dalla cima (t). */
+const VIEWS = {
+  iso: { at: (X, Y, t) => [(X - Y) * c, t + (X + Y) * sn], w: 0.72 },
+  front: { at: (X, Y, t) => [X + Y * 0.45, t + Y * 0.32], w: 0.85 },
+};
+export const pylonPoint = (x, y, k, ky, view, X, t) => { const [px, py] = VIEWS[view].at(X, 0, t); return [x + k * px, y + ky * py]; };
+export function pylon(x, y, k, ky, view) {
+  const { at, w } = VIEWS[view], half = (t) => (5 + (17 * t) / 100) * w;
+  const q = (X, Y, t) => { const [px, py] = at(X, Y, t); return [x + k * px, y + ky * py]; };
+  const leg = ([sx, sy], t) => q(sx * half(t), sy * half(t), t);
+  const seg = (list) => list.map(([a, b]) => `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`).join("");
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], LEVELS = [10, 30, 54, 78, 100];
+  /* le due facce verso chi guarda sono chiare e spesse, quelle dietro scure e sottili */
+  const face = (i) => {
+    const A = CORNERS[i], B = CORNERS[(i + 1) % 4];
+    return seg(LEVELS.slice(0, -1).flatMap((t, n) => [[leg(A, t), leg(B, t)], [leg(A, t), leg(B, LEVELS[n + 1])], [leg(B, t), leg(A, LEVELS[n + 1])]]));
+  };
+  const stroke = (d, color, width) => line(d, color, width);
+  const foot = q(0, 0, 101);
+  let o = `<g class="pylon"><ellipse cx="${f(foot[0])}" cy="${f(foot[1])}" rx="${f(30 * k)}" ry="${f(9 * k)}" fill="#000" opacity=".35" style="filter:blur(3px)"/>`;
+  o += stroke(face(0) + face(3) + seg(LEVELS.slice(0, -1).map((t, n) => [leg(CORNERS[0], t), leg(CORNERS[0], LEVELS[n + 1])])), "#7d8a96", 0.8);
+  o += stroke(face(1) + face(2), "#c3ced9", 1.2);
+  o += stroke(seg(CORNERS.slice(1).flatMap((C) => [[q(0, 0, 0), leg(C, 10)], ...LEVELS.slice(0, -1).map((t, n) => [leg(C, t), leg(C, LEVELS[n + 1])])])), "#dbe3ea", 1.8);
+  for (const C of CORNERS) { const p = leg(C, 100); o += `<rect x="${f(p[0] - 2)}" y="${f(p[1] - 1)}" width="4" height="2.6" rx=".6" fill="#8d99a6"/>`; }
+  for (const [t, L] of [[10, 27], [30, 21]]) {
+    const ends = [q(-L, 0, t), q(L, 0, t)];
+    o += stroke(seg([[ends[0], ends[1]], ...ends.map((e, i) => [e, leg([i ? 1 : -1, 1], t + 9)])]), "#dbe3ea", 1.5);
+    o += ends.map((e) => `<circle cx="${f(e[0])}" cy="${f(e[1] + 2.6)}" r="2.1" fill="#818cf8"/>`).join("");
+  }
+  return `${o}</g>`;
+}
 
 /* Sirena dell'allarme. Sul muro di sinistra della casa 3D segue la prospettiva (b = pendenza del muro,
    (dx, dy) = quanto sporge); nella sezione è vista di fronte. */
@@ -207,10 +238,12 @@ function charge(load, cfg, prefix) {
 export function casa(m, cfg, prefix) {
   const levels = bankLevels(m), roof = cfg.panels && m.solar.length > 0, indoor = !!m.tank;
   let extra = "";
+  /* il traliccio sta dietro la pompa di calore; il cavo entra dal quadretto sul muro di destra */
+  let behind = "";
   if (m.grid) {
-    const gin = P(7, 150, 20);
-    extra += pylon(42, 318, 0.66) + flow(`M42 338C46 372 60 352 ${f(gin[0])} ${f(gin[1])}`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
-      + `<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 .52 0 1 ${f(gin[0])} ${f(gin[1])})" fill="#cbd4dc" stroke="#6d7985"/>`;
+    const [ax, ay] = pylonPoint(355, 190, 0.78, 1.34, "iso", -21, 33);
+    behind = pylon(355, 190, 0.78, 1.34, "iso") + flow(`M${f(ax)} ${f(ay)}C345 268 312 318 286 300`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
+      + '<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 -.52 0 1 286 300)" fill="#cbd4dc" stroke="#6d7985"/>';
   }
   if (m.pdc) extra += paint(cfg.pdc.color) + pipes(m, indoor);
   if (indoor) extra += tank(m.tank, prefix);
@@ -219,5 +252,5 @@ export function casa(m, cfg, prefix) {
   const load = m.loads.find((l) => l.kind === "car");
   if (load && cfg.car) extra += charge(load, cfg, prefix);
   extra += wallSiren(m, prefix);
-  return BASE_ART.scene("fedele", prefix, false, { noWindow: levels.length > 0, noDoor: indoor, fullRoof: roof }).replace("<!--fine-->", `${extra}<!--fine-->`);
+  return BASE_ART.scene("fedele", prefix, false, { noWindow: levels.length > 0, noDoor: indoor, fullRoof: roof }).replace("<!--dietro-->", behind).replace("<!--fine-->", `${extra}<!--fine-->`);
 }

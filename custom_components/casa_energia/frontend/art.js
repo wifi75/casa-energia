@@ -238,7 +238,7 @@ const BASE_ART = (() => {
     s += part("dhw", tank(180, 262, 44, 84));
     s += '<path d="M166 246h34l-34 60zM300 246h40l-64 122h-30v-14z" fill="#fff" opacity=".045"/>';
     /* unità esterna */
-    s += '<g class="k-unit" transform="translate(78 373) scale(.85) translate(-78 -373)">';
+    s += '<!--dietro--><g class="k-unit" transform="translate(56 373) scale(.765) translate(-78 -373)">';
     s += '<ellipse cx="78" cy="373" rx="68" ry="6" fill="url(#shad)"/><rect x="14" y="366" width="128" height="7" rx="1.5" fill="url(#slab)"/><ellipse cx="77" cy="366.5" rx="58" ry="2.6" fill="#000" opacity=".45"/>';
     s += vapor(110, 1, "translate(24 262)") + G("translate(47.5 279.35) scale(.7565)", oblique());
     s += stream([282, 300, 318, 336].map((y) => `M98 ${y}c16 -3 20 7 34 5s16 5 24 5`), 98, 0, 156, 0) + drip([34, 56, 81, 102, 122], 364);
@@ -308,6 +308,7 @@ const BASE_ART = (() => {
     const UNIT = 0.7225, U = (v) => v * UNIT, k = U(0.54), uh = U(62);
     const wide = U(54), deep = U(DEPTH_ISO);
     const x0 = 172, x1 = x0 + wide, y0 = -18, y1 = y0 + deep, mid = x0 + wide / 2;
+    s += '<!--dietro-->';
     s += `<polygon points="${pts(P(x0 - U(5), y1 + U(5)), P(x1 + U(5), y1 + U(5)), P(x1 + U(10), y0), P(x0, y0))}" fill="#000" opacity=".55" filter="url(#b4)"/>`;
     s += G(`translate(${P(mid, y0 + deep / 2, uh).map(n).join(" ")}) scale(${n4(U(0.75))})`, vapor(86, 0.9));
     const top = pts(P(x0, y0, uh), P(x1, y0, uh), P(x1, y1, uh), P(x0, y1, uh));
