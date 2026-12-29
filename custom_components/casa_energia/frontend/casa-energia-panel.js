@@ -3,7 +3,7 @@ import "./casa-energia-card.js";
 import { esc, SCENE_STYLE } from "./art.js";
 import { LOOKS, CHART_KINDS, SKIES, SECTIONS, KINDS, KIND_COLOR, normalizeConfig, newId, fmtPower, fieldKind, unitFits, TEXT_GROUPS, CAR_COLORS, PDC_COLORS, BOXES, PERIODS, CHART_COLORS } from "./model.js";
 import { icon } from "./draw.js";
-import { watchConfig, saveConfig } from "./store.js";
+import { watchConfig, saveConfig, configRev } from "./store.js";
 import { addCard, CARD_TYPE } from "./dashboard.js";
 import { tr, setLang, langOf } from "./i18n.js";
 import { NEWS, GUIDE } from "./help.js";
@@ -133,10 +133,12 @@ class CasaEnergiaPanel extends HTMLElement {
       if (error) { this.shadowRoot.querySelector("section").innerHTML = `<p class="lead">${esc(tr(error))}</p>`; return; }
       if (config) this._saved = config;
       if (config && !this._dirty) this._load(config);
+      else if (config && this._draft && configRev() !== this._rev) this._status(tr("Cambiata altrove: ricarica la pagina prima di salvare"), "bad");
     });
   }
 
   _load(config) {
+    this._rev = configRev(); // da quale versione parte la bozza
     this._draft = structuredClone(config);
     this._preview.hass = this._hass;
     this._preview1.hass = this._hass;
@@ -356,7 +358,9 @@ class CasaEnergiaPanel extends HTMLElement {
     this._draft = place(this._draft);
     this._render();
     try {
-      await saveConfig(this._hass, normalizeConfig(place(this._saved)));
+      const mine = this._rev === configRev();
+      const done = await saveConfig(this._hass, normalizeConfig(place(this._saved)));
+      if (mine && done) this._rev = done.rev; // la bozza resta buona: è cambiata solo la posizione
       this._status(tr("● Posizione salvata"), "ok");
     } catch (e) {
       this._status(tr("Non salvato: {e}", { e: (e && e.message) || e }), "bad");
@@ -535,7 +539,8 @@ class CasaEnergiaPanel extends HTMLElement {
   async _act(act) {
     if (act === "save") {
       try {
-        await saveConfig(this._hass, normalizeConfig(this._draft));
+        const done = await saveConfig(this._hass, normalizeConfig(this._draft), this._rev);
+        if (done) this._rev = done.rev;
         this._dirty = false;
         this._status(tr("● Salvato"), "ok");
       } catch (e) {

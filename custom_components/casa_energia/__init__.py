@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import voluptuous as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
@@ -37,6 +38,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     data = hass.data.setdefault(DOMAIN, {})
     data["store"] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     data["config"] = await data["store"].async_load() or {}
+    # Cambia a ogni salvataggio e a ogni avvio: chi salva deve dire da quale versione è partito.
+    data["rev"] = uuid4().hex
     # La versione sta nel percorso: dopo un aggiornamento cambiano gli indirizzi di tutti i
     # moduli, anche di quelli importati fra loro, e il browser non riusa le copie vecchie.
     # L'indirizzo senza versione resta per le pagine aperte prima dell'aggiornamento.
@@ -92,7 +95,9 @@ def ws_subscribe(
     @callback
     def push() -> None:
         connection.send_message(
-            websocket_api.event_message(msg["id"], {"config": hass.data[DOMAIN]["config"]})
+            websocket_api.event_message(
+                msg["id"], {"config": hass.data[DOMAIN]["config"], "rev": hass.data[DOMAIN]["rev"]}
+            )
         )
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATED, push)
@@ -101,7 +106,11 @@ def ws_subscribe(
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): "casa_energia/save", vol.Required("config"): dict}
+    {
+        vol.Required("type"): "casa_energia/save",
+        vol.Required("config"): dict,
+        vol.Optional("rev"): str,
+    }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -112,7 +121,15 @@ async def ws_save(
     if len(json.dumps(msg["config"])) > MAX_CONFIG_BYTES:
         connection.send_error(msg["id"], "too_large", "Configuration too large")
         return
+    # Una pagina rimasta indietro (o con il programma vecchio, che non manda "rev") cancellerebbe
+    # le modifiche fatte nel frattempo: si rifiuta invece di salvare.
+    if msg.get("rev") != hass.data[DOMAIN]["rev"]:
+        connection.send_error(
+            msg["id"], "stale", "Pagina non aggiornata: ricaricala. Out-of-date page: reload it."
+        )
+        return
+    rev = hass.data[DOMAIN]["rev"] = uuid4().hex
     hass.data[DOMAIN]["config"] = msg["config"]
     await hass.data[DOMAIN]["store"].async_save(msg["config"])
     async_dispatcher_send(hass, SIGNAL_UPDATED)
-    connection.send_result(msg["id"])
+    connection.send_result(msg["id"], {"rev": rev})
