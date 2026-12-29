@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31 - 2026-12-29
+
+- Iconcine dei riquadri regolabili una per una (mostra sì/no e grandezza) sotto **Riquadri sul disegno**; tolto il cursore generale.
+
 ## 0.1.30 - 2026-12-29
 
 - Grandezza delle iconcine nei riquadri regolabile in «Stile e grafico» (50–200%).

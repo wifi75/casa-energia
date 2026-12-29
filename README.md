@@ -118,7 +118,7 @@ Copy the folder `custom_components/casa_energia` into the `custom_components` fo
 | Remaining capacity | **Ah, Wh or kWh** | |
 | Tiles | any | shown with its own unit |
 
-On the settings page, tap any box in the preview to open its settings. Under **Texts on the card** in each section you can change the wording shown. Boxes on the drawing are transparent (a slider under **Style and chart** brings the background back) and can be dragged in the preview; **Boxes on the drawing** sets their size and alignment. The size of the small icons is set under **Style and chart**.
+On the settings page, tap any box in the preview to open its settings. Under **Texts on the card** in each section you can change the wording shown. Boxes on the drawing are transparent (a slider under **Style and chart** brings the background back) and can be dragged in the preview; **Boxes on the drawing** sets their size and alignment. There each small icon can also be hidden or resized.
 
 ## Sensor signs
 

@@ -7,6 +7,13 @@ export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["sch
 export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
 const percent = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : fallback);
 
+/* Iconcina di ogni riquadro sul disegno: si può nascondere o ridimensionare (50–200%). */
+export const ICON_BOXES = ["solar", "fv", "battery", "grid", "home"];
+const icons = (v) => Object.fromEntries(ICON_BOXES.map((k) => {
+  const x = (v && v[k]) || {};
+  return [k, { show: x.show !== false, size: typeof x.size === "number" && Number.isFinite(x.size) ? Math.max(50, Math.min(200, Math.round(x.size))) : 100 }];
+}));
+
 /* Quanto è notte fonda: 0 al tramonto e all'alba, 1 a metà notte. Orari in minuti dalla mezzanotte. */
 export function nightDepth(now, set, rise) {
   const len = (rise - set + 1440) % 1440, past = (now - set + 1440) % 1440;
@@ -99,7 +106,7 @@ export function normalizeConfig(raw) {
     clima: c.clima !== false,
     security: { show: obj(c.security).show === true, entity: str(obj(c.security).entity), intrusion: str(obj(c.security).intrusion) },
     panels: c.panels !== false,
-    ui: { box_alpha: percent(ui.box_alpha, 100), icon_size: typeof ui.icon_size === "number" && Number.isFinite(ui.icon_size) ? Math.max(50, Math.min(200, Math.round(ui.icon_size))) : 100, head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
+    ui: { box_alpha: percent(ui.box_alpha, 100), icons: icons(ui.icons), head: ui.head === true, bar: ui.bar !== false, values: ui.values !== false, banks: ui.banks !== false, loads: ui.loads !== false, loads_title: str(ui.loads_title), order: order(ui.order) },
     chart: { show: chart.show === true, style: pick(chart.style, CHART_KINDS), entity: str(chart.entity), title: str(chart.title), second: chart.second === true, entity2: str(chart.entity2), title2: str(chart.title2) },
     solar: list(c.solar, (x) => ({ entity: str(x.entity) })),
     solar_today: str(c.solar_today),

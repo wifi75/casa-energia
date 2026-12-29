@@ -70,7 +70,7 @@ ${CHART_CSS}
 .alert{padding:0 16px 12px;font-size:12px;color:#fbbf24;text-align:center}
 .v,[data-e]:not([data-e=""]){cursor:pointer}
 .v span.line{font-size:14px;color:#f2f5f8}
-/* righe dei riquadri più vicine; le iconcine seguono il cursore in «Stile e grafico» */
+/* righe dei riquadri più vicine; ogni iconcina ha la sua grandezza (--ico) */
 .stage .v b{line-height:1.05;margin-top:1px}.stage .v span{line-height:1.2;margin-top:1px}.kv b{line-height:1.05;margin-top:3px}.kv span{line-height:1.2;margin-top:2px}
 .stage .v small .i,.kv small .i{width:calc(17px*var(--ico,1));height:calc(17px*var(--ico,1))}.stage .fv svg{width:calc(16px*var(--ico,1));height:calc(16px*var(--ico,1))}
 .ask{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(5,9,13,.7)}
@@ -276,7 +276,6 @@ class CasaEnergiaCard extends HTMLElement {
   _attrs(c, m) {
     const pv = Math.min(1, (m.solarTotal || 0) / 6000);
     const panels = c.panels && m.solar.length > 0;
-    this.style.setProperty("--ico", c.ui.icon_size / 100); // grandezza delle iconcine nei riquadri
     return {
       "data-look": { casa: "fedele", sezione: "mista", schema: "schema" }[c.look], "data-fn": m.heat, "data-run": m.pdc && m.pdc.active ? "on" : "off",
       "data-sky": this._sky(c), "data-color": "grigio", "data-solar": panels ? "on" : "off", "data-pv": panels && m.solarTotal > 30 ? "on" : "off",
@@ -334,7 +333,13 @@ class CasaEnergiaCard extends HTMLElement {
       const style = [b.x === undefined ? "" : `left:${name === "fv" ? `${b.x}%` : `min(${b.x}%, calc(100% - var(--bw) * ${b.s || 1}))`};top:${b.y}%`, b.s ? `scale:${b.s}` : ""].filter(Boolean).join(";");
       return ` data-box="${key}"${b.x === undefined ? "" : " data-moved"}${style ? ` data-place="${style}"` : ""}`;
     };
-    const box = (pos, col, ic, label, inner, entity, to, key) => `<div class="v ${pos}"${al(key)}${place(key)} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${label}</small>${inner}</div>`;
+    const boxOf = (to) => (/data-field="(?:solar|text:Altri)/.test(to) ? "solar" : /battery\.name/.test(to) ? "battery" : /grid\.name/.test(to) ? "grid" : /home\.name/.test(to) ? "home" : "");
+    const ico = (k, name) => {
+      const o = c.ui.icons[k];
+      if (o && !o.show) return "";
+      return o && o.size !== 100 ? icon(name).replace('class="i"', `class="i" style="--ico:${o.size / 100}"`) : icon(name);
+    };
+    const box = (pos, col, ic, label, inner, entity, to, key) => `<div class="v ${pos}"${al(key)}${place(key)} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${ico(key, ic)}${label}</small>${inner}</div>`;
     const span = (...l) => l.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");
     if (c.look === "casa") {
       if (m.solar.length) over += box("t a", "#ffd166", "sun", esc(m.solar.length > 1 ? say(c, "Impianti") : m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity, m.solar.length > 1 ? go("sole", "", "text:Impianti") : go("sole", m.solar[0].id, at("solar", m.solar[0].id, "name")), "solar");
@@ -342,7 +347,7 @@ class CasaEnergiaCard extends HTMLElement {
       if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub || "\u00a0") + (gridDay ? span(gridDay) : ""), c.grid.power, go("rete", "", "grid.name"), "grid");
       if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || say(c, "Casa")), bold(fmtPower(m.home.w)), c.home.power, go("rete", "", "home.name"), "home");
     } else if (c.look === "sezione") {
-      const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, to, ...sub]) => `<div${al(/data-field="(?:solar|text:Altri)/.test(to) ? "solar" : /battery\.name/.test(to) ? "battery" : /grid\.name/.test(to) ? "grid" : /home\.name/.test(to) ? "home" : "")} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
+      const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, to, ...sub]) => `<div${al(boxOf(to))} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${ico(boxOf(to), ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
       const top = m.solar.slice(0, 2).map((s) => ["sun", s.name, "#ffd166", fmtPower(s.w), s.entity, go("sole", s.id, at("solar", s.id, "name"))]);
       if (m.solar.length > 2) top[1] = ["sun", say(c, "Altri"), "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), "", go("sole", "", "text:Altri")];
       if (m.home) top.push(["home", c.home.name || say(c, "Casa"), "#fb923c", fmtPower(m.home.w), c.home.power, go("rete", "", "home.name")]);
@@ -355,7 +360,7 @@ class CasaEnergiaCard extends HTMLElement {
     if (c.look !== "schema" && c.panels && (m.solarTotal > 30 || m.solarToday > 0)) {
       const p = fmtPower(m.solarTotal);
       const today = m.solarToday === null ? "" : `<s></s><span>${esc(say(c, "oggi"))} <b>${fmtNum(m.solarToday)}</b> kWh</span>`;
-      pv = `<span class="fv${today ? " wide" : ""}"${place("fv")}${go("sole", "", "text:FV")}>${icon("sun")}<span><em>${esc(say(c, "FV"))}</em> <b class="now">${p.n}</b> ${p.u}</span>${today}</span>`;
+      pv = `<span class="fv${today ? " wide" : ""}"${place("fv")}${go("sole", "", "text:FV")}>${ico("fv", "sun")}<span><em>${esc(say(c, "FV"))}</em> <b class="now">${p.n}</b> ${p.u}</span>${today}</span>`;
     }
 
     let banks = "";
