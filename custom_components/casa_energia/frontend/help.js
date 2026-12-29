@@ -1,6 +1,10 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.30", [
+    "Puoi scegliere la grandezza delle iconcine nei riquadri, in «Stile e grafico».",
+    "Nei riquadri le righe sono più vicine.",
+  ]],
   ["0.1.29", [
     "Una pagina rimasta aperta non può più cancellare le modifiche fatte nel frattempo.",
   ]],

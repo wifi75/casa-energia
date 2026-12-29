@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.30 - 2026-12-29
+
+- Grandezza delle iconcine nei riquadri regolabile in «Stile e grafico» (50–200%).
+- Righe dei riquadri più vicine.
+
 ## 0.1.29 - 2026-12-29
 
 - La configurazione non si può più sovrascrivere da una pagina rimasta indietro: il salvataggio viene rifiutato e la pagina va ricaricata. Chi salva via websocket deve mandare `rev`, ricevuto da `casa_energia/subscribe`.

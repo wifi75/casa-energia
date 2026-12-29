@@ -41,7 +41,7 @@ ${CHART_CSS}
 .stage[data-sky=giorno] .v[data-box]{text-shadow:0 1px 2px rgba(5,22,45,.95),0 0 4px rgba(5,22,45,.9),0 0 10px rgba(5,22,45,.75)}.stage[data-look=fedele] .v[data-box]{text-shadow:0 1px 2px rgba(5,14,28,.95),0 0 4px rgba(5,14,28,.9),0 0 10px rgba(5,14,28,.75)}
 [data-sky=notte] .astro{transform:translate(calc(var(--sx) - var(--rise,0px)*.6),calc(var(--sy) - var(--rise,0px)));transition:transform 2s}
 /* nella casa 3D i valori delle batterie stanno accanto alle batterie, in piccolo (se non li si è spostati) */
-.stage[data-look=fedele] .v.t.z:not([data-moved]){left:2.5%;right:auto;top:73.5%;text-align:left;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:4px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small{justify-content:flex-start;margin:0;font-size:10px;gap:3px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small .i{width:11px;height:11px}.stage[data-look=fedele] .v.t.z:not([data-moved]) b{font-size:12.5px;font-weight:700;line-height:1.1;margin:0;white-space:nowrap}.stage[data-look=fedele] .v.t.z:not([data-moved]) span{grid-column:1/-1;font-size:9.5px;line-height:1.25;margin:0}
+.stage[data-look=fedele] .v.t.z:not([data-moved]){left:2.5%;right:auto;top:73.5%;text-align:left;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:4px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small{justify-content:flex-start;margin:0;font-size:10px;gap:3px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small .i{width:calc(11px*var(--ico,1));height:calc(11px*var(--ico,1))}.stage[data-look=fedele] .v.t.z:not([data-moved]) b{font-size:12.5px;font-weight:700;line-height:1.1;margin:0;white-space:nowrap}.stage[data-look=fedele] .v.t.z:not([data-moved]) span{grid-column:1/-1;font-size:9.5px;line-height:1.25;margin:0}
 .stage[data-look=fedele]:has(.v.d.a span+span) .v.t.z:not([data-moved]){top:70%}
 .stage[data-look=fedele] .v.d.a:not([data-moved]):has(span+span){top:79%}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
@@ -70,6 +70,9 @@ ${CHART_CSS}
 .alert{padding:0 16px 12px;font-size:12px;color:#fbbf24;text-align:center}
 .v,[data-e]:not([data-e=""]){cursor:pointer}
 .v span.line{font-size:14px;color:#f2f5f8}
+/* righe dei riquadri più vicine; le iconcine seguono il cursore in «Stile e grafico» */
+.stage .v b{line-height:1.05;margin-top:1px}.stage .v span{line-height:1.2;margin-top:1px}.kv b{line-height:1.05;margin-top:3px}.kv span{line-height:1.2;margin-top:2px}
+.stage .v small .i,.kv small .i{width:calc(17px*var(--ico,1));height:calc(17px*var(--ico,1))}.stage .fv svg{width:calc(16px*var(--ico,1));height:calc(16px*var(--ico,1))}
 .ask{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(5,9,13,.7)}
 .ask>div{margin:20px;padding:18px;border-radius:14px;background:#1b242d;box-shadow:0 0 0 1px rgba(255,255,255,.12);text-align:center;max-width:300px}
 .ask button,.empty button{min-height:42px;padding:0 18px;margin:12px 5px 0;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:none;color:#f2f5f8;font:inherit;cursor:pointer}
@@ -273,6 +276,7 @@ class CasaEnergiaCard extends HTMLElement {
   _attrs(c, m) {
     const pv = Math.min(1, (m.solarTotal || 0) / 6000);
     const panels = c.panels && m.solar.length > 0;
+    this.style.setProperty("--ico", c.ui.icon_size / 100); // grandezza delle iconcine nei riquadri
     return {
       "data-look": { casa: "fedele", sezione: "mista", schema: "schema" }[c.look], "data-fn": m.heat, "data-run": m.pdc && m.pdc.active ? "on" : "off",
       "data-sky": this._sky(c), "data-color": "grigio", "data-solar": panels ? "on" : "off", "data-pv": panels && m.solarTotal > 30 ? "on" : "off",
