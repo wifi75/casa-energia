@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.31 (commit locale, non ancora pubblicata), branch `main`
+- **Aggiornato:** 2026-12-28, versione 0.1.31 rilasciata, branch `main`
 - **Fatto per ultimo:** Casa 3D rifatta (0.1.23); scelta del colore dell’unità esterna e tubi dal fianco (0.1.24); tolti i cavi sopra i pannelli (0.1.25). Sull’impianto di casa attivati bollitore e temperatura dell’acqua calda
 - **In uso:** installata sul Home Assistant di casa (almeno 0.1.23), Card 1 aggiunta alla plancia
 - **In corso:** niente di aperto nel codice
