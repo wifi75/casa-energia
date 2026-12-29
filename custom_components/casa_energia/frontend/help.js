@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.28", [
+    "Nella casa 3D il traliccio è più lontano, più piccolo e con i bracci orizzontali.",
+  ]],
   ["0.1.27", [
     "Sotto Rete i kWh di oggi: ↓ prelevati e ↑ immessi, con due sensori facoltativi.",
   ]],

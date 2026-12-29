@@ -42,15 +42,17 @@ const VIEWS = {
   iso: { at: (X, Y, t) => [(X - Y) * c, t + (X + Y) * sn], w: 0.72 },
   front: { at: (X, Y, t) => [X + Y * 0.45, t + Y * 0.32], w: 0.85 },
 };
-export const pylonPoint = (x, y, k, ky, view, L, t, turn = false) => { const [px, py] = VIEWS[view].at(turn ? 0 : L, turn ? L : 0, t); return [x + k * px, y + ky * py]; };
-/* turn: bracci girati di 90°, lungo la profondità invece che di lato */
-export function pylon(x, y, k, ky, view, turn = false) {
+const spin = (X, Y, deg) => { const a = (deg * Math.PI) / 180; return [X * Math.cos(a) - Y * Math.sin(a), X * Math.sin(a) + Y * Math.cos(a)]; };
+export const pylonPoint = (x, y, k, ky, view, L, t, deg = 0) => { const [px, py] = VIEWS[view].at(...spin(L, 0, deg), t); return [x + k * px, y + ky * py]; };
+/* deg: di quanto è girato il traliccio sul suo asse */
+export function pylon(x, y, k, ky, view, deg = 0) {
   const { at, w } = VIEWS[view], half = (t) => (5 + (17 * t) / 100) * w;
-  const q = (X, Y, t) => { const [px, py] = at(X, Y, t); return [x + k * px, y + ky * py]; };
+  const q = (X, Y, t) => { const [px, py] = at(...spin(X, Y, deg), t); return [x + k * px, y + ky * py]; };
   const leg = ([sx, sy], t) => q(sx * half(t), sy * half(t), t);
   const seg = (list) => list.map(([a, b]) => `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`).join("");
   const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], LEVELS = [10, 30, 54, 78, 100];
-  /* le due facce verso chi guarda sono chiare e spesse, quelle dietro scure e sottili */
+  /* le facce verso chi guarda sono chiare e spesse, quelle dietro scure e sottili */
+  const seen = (i) => { const A = CORNERS[i], B = CORNERS[(i + 1) % 4], [X, Y] = spin(A[0] + B[0], A[1] + B[1], deg); return (view === "iso" ? X + Y : Y) > 0.01; };
   const face = (i) => {
     const A = CORNERS[i], B = CORNERS[(i + 1) % 4];
     return seg(LEVELS.slice(0, -1).flatMap((t, n) => [[leg(A, t), leg(B, t)], [leg(A, t), leg(B, LEVELS[n + 1])], [leg(B, t), leg(A, LEVELS[n + 1])]]));
@@ -58,13 +60,13 @@ export function pylon(x, y, k, ky, view, turn = false) {
   const stroke = (d, color, width) => line(d, color, width);
   const foot = q(0, 0, 101);
   let o = `<g class="pylon"><ellipse cx="${f(foot[0])}" cy="${f(foot[1])}" rx="${f(30 * k)}" ry="${f(9 * k)}" fill="#000" opacity=".35" style="filter:blur(3px)"/>`;
-  o += stroke(face(0) + face(3) + seg(LEVELS.slice(0, -1).map((t, n) => [leg(CORNERS[0], t), leg(CORNERS[0], LEVELS[n + 1])])), "#7d8a96", 0.8);
-  o += stroke(face(1) + face(2), "#c3ced9", 1.2);
-  o += stroke(seg(CORNERS.slice(1).flatMap((C) => [[q(0, 0, 0), leg(C, 10)], ...LEVELS.slice(0, -1).map((t, n) => [leg(C, t), leg(C, LEVELS[n + 1])])])), "#dbe3ea", 1.8);
+  o += stroke([0, 1, 2, 3].filter((i) => !seen(i)).map(face).join(""), "#7d8a96", 0.8);
+  o += stroke([0, 1, 2, 3].filter(seen).map(face).join(""), "#c3ced9", 1.2);
+  o += stroke(seg(CORNERS.flatMap((C) => [[q(0, 0, 0), leg(C, 10)], ...LEVELS.slice(0, -1).map((t, n) => [leg(C, t), leg(C, LEVELS[n + 1])])])), "#dbe3ea", 1.8);
   for (const C of CORNERS) { const p = leg(C, 100); o += `<rect x="${f(p[0] - 2)}" y="${f(p[1] - 1)}" width="4" height="2.6" rx=".6" fill="#8d99a6"/>`; }
   for (const [t, L] of [[10, 27], [30, 21]]) {
-    const ends = turn ? [q(0, -L, t), q(0, L, t)] : [q(-L, 0, t), q(L, 0, t)];
-    o += stroke(seg([[ends[0], ends[1]], ...ends.map((e, i) => [e, leg(turn ? [1, i ? 1 : -1] : [i ? 1 : -1, 1], t + 9)])]), "#dbe3ea", 1.5);
+    const ends = [q(-L, 0, t), q(L, 0, t)];
+    o += stroke(seg([[ends[0], ends[1]], ...ends.map((e, i) => [e, leg([i ? 1 : -1, 1], t + 9)])]), "#dbe3ea", 1.5);
     o += ends.map((e) => `<circle cx="${f(e[0])}" cy="${f(e[1] + 2.6)}" r="2.1" fill="#818cf8"/>`).join("");
   }
   return `${o}</g>`;
@@ -256,15 +258,16 @@ function charge(load, cfg, prefix) {
   return `${o}</g>`;
 }
 
+const TURN = 135; /* bracci orizzontali, visti di fronte */
 export function casa(m, cfg, prefix) {
   const levels = bankLevels(m), roof = cfg.panels && m.solar.length > 0, indoor = !!m.tank;
   let extra = "";
   /* il traliccio sta dietro la pompa di calore; il cavo entra dal quadretto sul muro di destra */
   let behind = "";
   if (m.grid) {
-    /* più lontano dalla casa, quindi più piccolo, con i bracci girati di 90° */
-    const [ax, ay] = pylonPoint(373, 196, 0.6, 1.08, "iso", 21, 33, true);
-    behind = pylon(373, 196, 0.6, 1.08, "iso", true) + flow(`M${f(ax)} ${f(ay)}C352 268 316 318 286 300`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
+    /* lontano dalla casa, quindi più piccolo */
+    const [ax, ay] = pylonPoint(368, 196, 0.6, 1.08, "iso", 21, 33, TURN);
+    behind = pylon(368, 196, 0.6, 1.08, "iso", TURN) + flow(`M${f(ax)} ${f(ay)}C352 268 316 318 286 300`, C.grid, m.grid.dir !== "idle", m.grid.dir === "export", 2.6)
       + '<rect x="-4" y="-6" width="8" height="12" rx="1.5" transform="matrix(1 -.52 0 1 286 300)" fill="#cbd4dc" stroke="#6d7985"/>';
   }
   if (m.pdc) extra += paint(cfg.pdc.color) + pipes(m, indoor);

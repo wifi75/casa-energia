@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28 - 2026-12-29
+
+- Casa 3D: traliccio ridisegnato più lontano dalla casa, più piccolo e con i bracci orizzontali.
+
 ## 0.1.27 - 2026-12-29
 
 - Sotto **Rete** (Casa 3D e Sezione) i kWh di oggi, ↓ prelevati e ↑ immessi, con due sensori facoltativi nella pagina **Rete e casa**.
