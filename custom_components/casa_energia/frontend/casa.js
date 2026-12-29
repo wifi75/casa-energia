@@ -155,7 +155,7 @@ function pipes(m, indoor) {
 
 /* ---------- lente: dice se la pompa di calore scalda la casa (pavimento radiante) o l'acqua (doccia) ---------- */
 function lens(m, cfg) {
-  const heat = m.heat === "heating", col = heat ? "#ff8a3c" : "#38bdf8", [x, y] = P(150, 178), R = 34;
+  const heat = m.heat === "heating", col = heat ? "#ff8a3c" : "#38bdf8", [x, y] = P(140, 158), R = 34;
   let art = "";
   if (heat) {
     const coil = "M-22 10L2-3 9 1-15 14-8 18 16 5 23 9-1 22";
@@ -167,7 +167,7 @@ function lens(m, cfg) {
     art += `<g clip-path="url(#lente)"><path class="onda" d="M-48 20q6-5 12 0${"t12 0".repeat(7)}" fill="none" stroke="#38bdf8" stroke-width="2.4"/></g>`;
   }
   const word = say(cfg, heat ? "riscaldamento" : "acqua calda"), label = word.charAt(0).toUpperCase() + word.slice(1);
-  const link = heat ? [P(130, 156, 4), P(150, 176, 14)] : [P(96, 158, 6), P(142, 174, 14)];
+  const link = heat ? [P(122, 156, 4), P(140, 156, 16)] : [P(96, 158, 6), P(132, 154, 16)];
   return `<g data-e="${esc(cfg.pdc.mode || "")}" class="lens" data-fn="${m.heat}">${line(path(link), col, 1.4, 'class="ff" stroke-dasharray="3 5"')}`
     + `<g transform="translate(${f(x)} ${f(y)}) scale(.75)"><clipPath id="lente"><circle r="${R - 2}"/></clipPath><circle r="${R}" fill="#0f1720" stroke="${col}" stroke-width="2"/>`
     + `<circle class="alone" r="${R + 3}" fill="none" stroke="${col}" stroke-width="2"/>${art}</g>${tag([x, y + R * 0.75 + 6], esc(label), col)}</g>`;
