@@ -2,11 +2,11 @@
 
 ## Stato attuale
 
-- **Aggiornato:** 2026-12-28, versione 0.1.33 rilasciata, branch `main`
-- **Fatto per ultimo:** Casa 3D rifatta (0.1.23); scelta del colore dell’unità esterna e tubi dal fianco (0.1.24); tolti i cavi sopra i pannelli (0.1.25). Sull’impianto di casa attivati bollitore e temperatura dell’acqua calda
-- **In uso:** installata sul Home Assistant di casa (almeno 0.1.23), Card 1 aggiunta alla plancia
+- **Aggiornato:** 2026-12-29, versione 0.1.33 rilasciata, branch `main`
+- **Fatto per ultimo:** traliccio della Casa 3D più in fondo (0.1.28); salvataggio protetto dalle pagine rimaste indietro (0.1.29); iconcine dei riquadri regolabili una per una e righe più vicine (0.1.30-0.1.31); elenchi delle entità che si richiudono (0.1.32); scritte dei riquadri subito al loro posto (0.1.33)
+- **In uso:** sul Home Assistant di casa risulta installata la 0.1.31 (letta il 2026-12-29), con Card 1 sulla plancia
 - **In corso:** niente di aperto nel codice
-- **Prossimo passo:** guardare a video la Casa 3D nuova (bollitore, clima, colonnina, pannelli) e correggere ciò che non torna
+- **Prossimo passo:** installare la 0.1.33 e controllare sull’impianto vero che le scritte non si spostino più all’apertura e che gli elenchi si chiudano
 - **Da verificare o in attesa:**
   - due unità esterne clima con un solo misuratore: resta un solo climatizzatore (proposta aperta l’opzione «Due unità» che girano insieme)
   - resa dei grafici sull'impianto vero (le statistiche a 7 giorni rispondono; i 30 giorni non sono stati provati)
