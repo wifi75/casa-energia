@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27 - 2026-12-29
+
+- Sotto **Rete** (Casa 3D e Sezione) i kWh di oggi, ↓ prelevati e ↑ immessi, con due sensori facoltativi nella pagina **Rete e casa**.
+
 ## 0.1.26 - 2026-12-29
 
 - Casa 3D: lente animata che distingue riscaldamento e acqua calda.

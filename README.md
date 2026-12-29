@@ -111,6 +111,7 @@ Copy the folder `custom_components/casa_energia` into the `custom_components` fo
 |---|---|---|
 | Solar arrays, grid, home usage, battery charging and discharging, chart | **W or kW** | current power («active power»), **not** energy in kWh |
 | Today's production (PV box) | **kWh** | energy produced today, not power |
+| Grid imported / exported today (optional) | **kWh** | today's energy, not power; shown under Grid as ↓ and ↑ |
 | Card 1 charts | **W, kW or kWh** | 7 and 30 days need sensor statistics; for grid import and production a kWh sensor is more accurate |
 | Battery charge | **%** | |
 | Voltage | **V** | |

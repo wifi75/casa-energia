@@ -189,3 +189,11 @@ test("le linee animate ripartono senza scatti", () => {
   assert.ok(dashes.length >= 3);
   for (const [, a, b] of dashes) assert.equal(shift % (Number(a) + Number(b)), 0, `tratteggio ${a} ${b}`);
 });
+
+test("i kWh di rete di oggi sono facoltativi e riportati in kWh", () => {
+  const cfg = normalizeConfig({ grid: { power: "sensor.g", import_today: "sensor.i", export_today: "sensor.e" } });
+  const st = (state, unit) => ({ state, attributes: { unit_of_measurement: unit } });
+  const m = computeModel(cfg, { "sensor.g": st("100", "W"), "sensor.i": st("15500", "Wh"), "sensor.e": st("unavailable", "kWh") }, Date.now());
+  assert.equal(m.grid.imported, 15.5);
+  assert.equal(m.grid.exported, null);
+});

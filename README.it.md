@@ -111,6 +111,7 @@ Copia la cartella `custom_components/casa_energia` dentro la cartella `custom_co
 |---|---|---|
 | Impianti solari, rete, consumo di casa, batterie in carica e scarica, grafico | **W o kW** | la potenza di adesso («potenza attiva»), **non** l'energia in kWh |
 | Produzione di oggi (riquadro FV) | **kWh** | l'energia prodotta nella giornata, non la potenza |
+| Rete prelevata / immessa oggi (facoltativi) | **kWh** | l'energia di oggi, non la potenza; compare sotto Rete con ↓ e ↑ |
 | Grafici di Card 1 | **W, kW o kWh** | per 7 e 30 giorni il sensore deve avere le statistiche; per prelievi e produzione è più preciso quello in kWh |
 | Carica delle batterie | **%** | |
 | Tensione | **V** | |

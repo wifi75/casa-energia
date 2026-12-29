@@ -42,6 +42,8 @@ ${CHART_CSS}
 [data-sky=notte] .astro{transform:translate(calc(var(--sx) - var(--rise,0px)*.6),calc(var(--sy) - var(--rise,0px)));transition:transform 2s}
 /* nella casa 3D i valori delle batterie stanno accanto alle batterie, in piccolo (se non li si è spostati) */
 .stage[data-look=fedele] .v.t.z:not([data-moved]){left:2.5%;right:auto;top:73.5%;text-align:left;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:4px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small{justify-content:flex-start;margin:0;font-size:10px;gap:3px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small .i{width:11px;height:11px}.stage[data-look=fedele] .v.t.z:not([data-moved]) b{font-size:12.5px;font-weight:700;line-height:1.1;margin:0;white-space:nowrap}.stage[data-look=fedele] .v.t.z:not([data-moved]) span{grid-column:1/-1;font-size:9.5px;line-height:1.25;margin:0}
+.stage[data-look=fedele]:has(.v.d.a span+span) .v.t.z:not([data-moved]){top:70%}
+.stage[data-look=fedele] .v.d.a:not([data-moved]):has(span+span){top:79%}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
 :host([preview]) :is(.v,.fv)[data-box] *{cursor:move!important}
 :host([preview]) :is(.v,.fv)[data-box]{cursor:move!important;touch-action:none;user-select:none;pointer-events:auto}
@@ -143,7 +145,7 @@ class CasaEnergiaCard extends HTMLElement {
   }
 
   _entities(c) {
-    return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.battery.power, c.battery.soc, c.battery.voltage, c.battery.current,
+    return [...c.solar.map((x) => x.entity), ...c.batteries.flatMap((x) => [x.soc, x.charge, x.discharge, x.remaining]), c.grid.import_today, c.grid.export_today, c.battery.power, c.battery.soc, c.battery.voltage, c.battery.current,
       c.grid.power, c.grid.voltage, c.home.power, c.solar_today, c.pdc.mode, c.pdc.dhw, c.pdc.temp, c.security.entity, c.security.intrusion, c.status.alarm, c.status.cloud, ...c.indicators.map((x) => x.entity), ...c.loads.flatMap((x) => [x.power, x.switch]), "sun.sun"].filter(Boolean);
   }
 
@@ -313,6 +315,9 @@ class CasaEnergiaCard extends HTMLElement {
     ].filter(Boolean).map(([i, l, col, on, entity, to]) => `<div class="${on ? "on" : ""}" data-e="${esc(entity)}"${to} style="--c:${col}">${icon(i)}${esc(l)}</div>`).join("");
 
     const gridSub = g ? [{ export: say(c, "immetto"), import: say(c, "prelevo"), idle: say(c, "ferma") }[g.dir], g.v === null ? "" : `${fmtNum(g.v)} V`].filter(Boolean).join(" · ") : "";
+    /* kWh di oggi: freccia in giù quello preso dalla rete, in su quello immesso */
+    const gridToday = g ? [["↓", g.imported], ["↑", g.exported]].filter(([, v]) => v !== null).map(([a, v]) => `${a}${fmtNum(v)}`).join(" ") : "";
+    const gridDay = gridToday ? `${say(c, "oggi")} ${gridToday} kWh` : "";
     const batSub = b ? (b.dir === "idle" ? say(c, "a riposo") : `${b.dir === "charge" ? say(c, "carica") : say(c, "scarica")} ${fmtPower(b.w).n} ${fmtPower(b.w).u}`) : "";
     const batTime = b && b.until !== null ? (b.until - now < 86400000 ? say(c, b.dir === "charge" ? "piena alle {t}" : "vuota alle {t}", { t: hm(b.until) }) : duration(b.hours)) : "";
     const soc = b && b.soc !== null ? { n: String(Math.round(b.soc)), u: "%" } : b ? fmtPower(b.w) : null;
@@ -330,7 +335,7 @@ class CasaEnergiaCard extends HTMLElement {
     if (c.look === "casa") {
       if (m.solar.length) over += box("t a", "#ffd166", "sun", esc(m.solar.length > 1 ? say(c, "Impianti") : m.solar[0].name), solarLines || bold(fmtPower(m.solarTotal)), m.solar.length > 1 ? "" : m.solar[0].entity, m.solar.length > 1 ? go("sole", "", "text:Impianti") : go("sole", m.solar[0].id, at("solar", m.solar[0].id, "name")), "solar");
       if (b) over += box("t z", "#4ade80", "bat", esc(c.battery.name || say(c, "Batterie")), bold(soc) + span(batSub || "\u00a0", batTime || "\u00a0"), c.battery.soc || (m.banks[0] && m.banks[0].soc) || c.battery.power, go("batterie", "", "battery.name"), "battery");
-      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub || "\u00a0"), c.grid.power, go("rete", "", "grid.name"), "grid");
+      if (g) over += box("d a", "#818cf8", "grid", esc(c.grid.name || say(c, "Rete")), bold(fmtPower(g.w)) + span(gridSub || "\u00a0") + (gridDay ? span(gridDay) : ""), c.grid.power, go("rete", "", "grid.name"), "grid");
       if (m.home) over += box("d z", "#fb923c", "home", esc(c.home.name || say(c, "Casa")), bold(fmtPower(m.home.w)), c.home.power, go("rete", "", "home.name"), "home");
     } else if (c.look === "sezione") {
       const kv = (list) => (list.length ? `<div class="kv">${list.map(([ic, l, col, p, entity, to, ...sub]) => `<div${al(/data-field="(?:solar|text:Altri)/.test(to) ? "solar" : /battery\.name/.test(to) ? "battery" : /grid\.name/.test(to) ? "grid" : /home\.name/.test(to) ? "home" : "")} data-e="${esc(entity)}"${to} style="--c:${col}"><small>${icon(ic)}${esc(l)}</small>${bold(p)}${span(...sub)}</div>`).join("")}</div>` : "");
@@ -338,7 +343,7 @@ class CasaEnergiaCard extends HTMLElement {
       if (m.solar.length > 2) top[1] = ["sun", say(c, "Altri"), "#ffd166", fmtPower(m.solar.slice(1).reduce((a, s) => a + (s.w || 0), 0)), "", go("sole", "", "text:Altri")];
       if (m.home) top.push(["home", c.home.name || say(c, "Casa"), "#fb923c", fmtPower(m.home.w), c.home.power, go("rete", "", "home.name")]);
       const low = [];
-      if (g) low.push(["grid", c.grid.name || say(c, "Rete"), "#818cf8", fmtPower(g.w), c.grid.power, go("rete", "", "grid.name"), gridSub]);
+      if (g) low.push(["grid", c.grid.name || say(c, "Rete"), "#818cf8", fmtPower(g.w), c.grid.power, go("rete", "", "grid.name"), gridSub, gridDay]);
       if (b) low.push(["bat", c.battery.name || say(c, "Batterie"), "#4ade80", soc, c.battery.soc || c.battery.power, go("batterie", "", "battery.name"), batSub, b.v === null ? "" : `${fmtNum(b.v)} V`]);
       if (b && b.until !== null && b.until - now < 86400000) low.push(["wave", b.dir === "charge" ? say(c, "Piena alle") : say(c, "Vuota alle"), "#4ade80", { n: hm(b.until), u: "" }, "", go("batterie", "", `text:${b.dir === "charge" ? "Piena alle" : "Vuota alle"}`), say(c, "tra {t}", { t: duration(b.hours) })]);
       below = kv(top) + kv(low);

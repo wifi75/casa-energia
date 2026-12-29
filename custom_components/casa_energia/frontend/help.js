@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.27", [
+    "Sotto Rete i kWh di oggi: ↓ prelevati e ↑ immessi, con due sensori facoltativi.",
+  ]],
   ["0.1.26", [
     "Nella casa 3D una lente animata dice se la pompa di calore scalda la casa o l’acqua.",
     "Traliccio in prospettiva dietro la pompa di calore; i valori delle batterie stanno accanto alle batterie.",

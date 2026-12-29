@@ -14,6 +14,7 @@ add("sensor.fv_a", night ? 0 : 2100, "W", "Inverter A"); add("sensor.fv_b", nigh
 add("sensor.rete", night ? 60 : -420, "W", "Contatore"); add("sensor.rete_v", 398.6, "V", "Tensione rete");
 add("sensor.bat", night ? 1480 : -2150, "W", "Potenza batterie"); add("sensor.bat_v", 53.2, "V", "Tensione batterie");
 add("sensor.b1", night ? 60 : 74, "%", "Banco 1"); add("sensor.b2", night ? 56 : 71, "%", "Banco 2");
+add("sensor.prel", 4.2, "kWh", "Prelevata oggi"); add("sensor.immi", 6.8, "kWh", "Immessa oggi");
 add("sensor.casa", night ? 1540 : 2850, "W", "Consumo casa"); add("sensor.pdc", 1240, "W", "Pompa di calore");
 add("sensor.prese", 610, "W", "Prese"); add("sensor.lav", night ? 0 : 480, "W", "Lavatrice"); add("sensor.asc", 1, "W", "Asciugatrice");
 add("sensor.auto", night ? 0 : 3600, "W", "Auto potenza"); add("sensor.clima1", night ? 0 : 450, "W", "Clima sala"); add("sensor.clima2", 0, "W", "Clima camera"); add("sensor.acqua", 48, "°C", "Acqua calda"); add("binary_sensor.acqua", night ? "off" : "on", "", "Scalda l'acqua"); add("sensor.fv_oggi", night ? 21.4 : 18.6, "kWh", "Produzione di oggi"); add("sensor.prelievo_kwh", 1234, "kWh", "Energia prelevata"); add("switch.lav", night ? "off" : "on", "", "Presa lavatrice"); add("switch.asc", "on", "", "Presa asciugatrice"); add("switch.ricarica_auto", "off", "", "Ricarica auto");
@@ -22,7 +23,7 @@ let config = normalizeConfig(q.get("caso") === "vuoto" ? {} : {
   solar: [{ name: N.a, entity: "sensor.fv_a" }, { name: N.b, entity: "sensor.fv_b" }],
   batteries: [{ soc: "sensor.b1" }, { soc: "sensor.b2" }],
   battery: { power: "sensor.bat", voltage: "sensor.bat_v", capacity_kwh: 30.72 },
-  grid: { power: "sensor.rete", voltage: "sensor.rete_v" }, home: { power: "sensor.casa" },
+  grid: { power: "sensor.rete", voltage: "sensor.rete_v", import_today: "sensor.prel", export_today: "sensor.immi" }, home: { power: "sensor.casa" },
   loads: [[N.pdc, "pdc", "sensor.pdc"], [N.prese, "plug", "sensor.prese"], [N.lav, "wash", "sensor.lav", "switch.lav"], [N.asc, "dry", "sensor.asc", "switch.asc"], [N.auto, "car", "sensor.auto"], [N.c1, "clima", "sensor.clima1"], [N.c2, "clima", "sensor.clima2"]].map(([name, kind, power, sw], i) => ({ id: kind === "clima" ? `clima${i}` : kind, name, kind, power, switch: sw })),
   sky: night ? "night" : "day",
   solar_today: "sensor.fv_oggi",

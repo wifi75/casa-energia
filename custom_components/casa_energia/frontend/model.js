@@ -33,7 +33,7 @@ const order = (v) => [...new Set([...(Array.isArray(v) ? v : []), ...SECTIONS.ma
 /* Che unità serve a ogni campo: la potenza di adesso (W) non è l'energia accumulata (kWh). */
 const UNITS = { power: ["w", "kw", "mw"], percent: ["%"], voltage: ["v"], capacity: ["ah", "wh", "kwh"], current: ["a", "ma"], energy: ["wh", "kwh", "mwh"], flow: ["w", "kw", "mw", "wh", "kwh", "mwh"] };
 export function fieldKind(path) {
-  if (path === "solar_today") return "energy";
+  if (path === "solar_today" || /_today$/.test(path)) return "energy";
   if (/^card1\.charts\.\d+\.entity$/.test(path)) return "flow";
   if (/^(solar\.\d+\.entity|batteries\.\d+\.(charge|discharge)|(battery|grid|home)\.power|chart\.entity2?)$/.test(path)) return "power";
   if (/(^|\.)soc$/.test(path)) return "percent";
@@ -110,7 +110,7 @@ export function normalizeConfig(raw) {
     batteries: list(c.batteries, (x) => ({ soc: str(x.soc), charge: str(x.charge), discharge: str(x.discharge), remaining: str(x.remaining), capacity_kwh: num(x.capacity_kwh) })),
     battery: { name: str(bat.name), power: str(bat.power), invert: !!bat.invert, soc: str(bat.soc), voltage: str(bat.voltage), capacity_kwh: num(bat.capacity_kwh), soc_full: num(bat.soc_full, 100), nominal_v: num(bat.nominal_v, 51.2),
       soc_method: bat.soc_method === "voltage" ? "voltage" : "soc", current: str(bat.current), full_v: num(bat.full_v, 55), full_a: num(bat.full_a, 12), v_empty: num(bat.v_empty, 48), v_full: num(bat.v_full, 55) },
-    grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage) },
+    grid: { name: str(grid.name), power: str(grid.power), invert: !!grid.invert, voltage: str(grid.voltage), import_today: str(grid.import_today), export_today: str(grid.export_today) },
     home: { name: str(home.name), power: str(home.power) },
     pdc: { color: pick(pdc.color, PDC_COLORS), mode: str(pdc.mode), indoor: pdc.indoor === true, dhw: str(pdc.dhw), temp: str(pdc.temp) },
     loads: list(c.loads, (x) => {
@@ -138,15 +138,18 @@ export function computeModel(config, states, now) {
   const solar = c.solar.filter((x) => x.show && x.entity).map((x, i) => ({ ...x, name: x.name || tr("Impianto {n}", { n: i + 1 }), w: watts(states, x.entity) }));
   const solarTotal = sum(solar.map((x) => x.w));
 
-  const todayUnit = unit(states, c.solar_today);
-  const todayRaw = value(states, c.solar_today);
-  const solarToday = todayRaw === null || !unitFits("energy", todayUnit) ? null : todayRaw * ({ wh: 0.001, mwh: 1000 }[todayUnit] || 1);
+  /* un contatore di energia, riportato in kWh */
+  const energy = (id) => {
+    const u = unit(states, id), v = value(states, id);
+    return v === null || !unitFits("energy", u) ? null : v * ({ wh: 0.001, mwh: 1000 }[u] || 1);
+  };
+  const solarToday = energy(c.solar_today);
 
   let grid = null;
   if (c.grid.power) {
     const raw = watts(states, c.grid.power);
     const w = raw === null ? null : raw * (c.grid.invert ? -1 : 1);
-    grid = { w, dir: w === null || Math.abs(w) <= IDLE ? "idle" : w > 0 ? "import" : "export", v: value(states, c.grid.voltage) };
+    grid = { w, dir: w === null || Math.abs(w) <= IDLE ? "idle" : w > 0 ? "import" : "export", v: value(states, c.grid.voltage), imported: energy(c.grid.import_today), exported: energy(c.grid.export_today) };
   }
 
   const b = c.battery;
