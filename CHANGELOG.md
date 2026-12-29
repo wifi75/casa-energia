@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.32 - 2026-12-29
+
+- Corretto: gli elenchi delle entità restavano aperti uno sopra l’altro.
+
 ## 0.1.31 - 2026-12-29
 
 - Iconcine dei riquadri regolabili una per una (mostra sì/no e grandezza) sotto **Riquadri sul disegno**; tolto il cursore generale.

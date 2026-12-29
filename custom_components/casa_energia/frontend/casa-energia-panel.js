@@ -96,7 +96,8 @@ class CasaEnergiaPanel extends HTMLElement {
     root.addEventListener("input", (e) => this._input(e));
     root.addEventListener("change", (e) => this._change(e));
     root.addEventListener("focusin", (e) => { if (e.target.dataset.pick) this._suggest(e.target, ""); });
-    root.addEventListener("focusout", (e) => { if (e.target.dataset.pick) setTimeout(() => this._closeList(e.target), 180); });
+    // il campo va preso subito: dopo l'attesa l'evento non lo conserva più e l'elenco restava aperto
+    root.addEventListener("focusout", (e) => { const field = e.target; if (field.dataset.pick) setTimeout(() => this._closeList(field), 180); });
     root.addEventListener("keydown", (e) => this._key(e));
     this._leave = (e) => { if (this._dirty) { e.preventDefault(); e.returnValue = ""; } };
   }
@@ -416,7 +417,7 @@ class CasaEnergiaPanel extends HTMLElement {
   }
 
   _suggest(input, query) {
-    this._closeList(input);
+    this.shadowRoot.querySelectorAll(".list").forEach((l) => l.remove()); // un elenco alla volta
     const domains = input.dataset.pick.split(","), words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const found = Object.values(this._hass.states).filter((s) => domains.includes(s.entity_id.split(".")[0]))
       .map((s) => ({ s, name: s.attributes.friendly_name || s.entity_id, power: ["W", "kW"].includes(s.attributes.unit_of_measurement) }))
