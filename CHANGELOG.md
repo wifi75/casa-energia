@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33 - 2026-12-29
+
+- Corretto: all’apertura le scritte dei riquadri si spostavano di lato prima di fermarsi.
+
 ## 0.1.32 - 2026-12-29
 
 - Corretto: gli elenchi delle entità restavano aperti uno sopra l’altro.

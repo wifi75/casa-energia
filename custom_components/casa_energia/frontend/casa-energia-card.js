@@ -131,11 +131,21 @@ class CasaEnergiaCard extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._render(true), 30000);
+    /* Le larghezze dei riquadri si misurano: se la card nasce nascosta o prima dei caratteri,
+       si rimisura appena compare, senza aspettare un dato nuovo (le scritte si spostavano sotto gli occhi). */
+    this._width = 0;
+    this._size = new ResizeObserver(() => {
+      const width = this.offsetWidth;
+      if (width !== this._width) { this._width = width; if (width) this._refit(); }
+    });
+    this._size.observe(this);
+    if (document.fonts) document.fonts.ready.then(() => this._refit());
     if (this._hass && !this._unwatch) this.hass = this._hass;
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    if (this._size) this._size.disconnect();
     if (this._unwatch) this._unwatch();
     this._unwatch = null;
   }
@@ -212,6 +222,14 @@ class CasaEnergiaCard extends HTMLElement {
         for (const el of slot.querySelectorAll("[data-place]")) el.style.cssText += `;${el.dataset.place}`;
         if (k === "over" || k === "pv") this._fit(slot, c);
       }
+    }
+  }
+
+  _refit() {
+    if (!this._c || this._grab) return;
+    for (const k of ["pv", "over"]) {
+      const slot = this.shadowRoot.querySelector(`[data-p=${k}]`);
+      if (slot) this._fit(slot, this._c);
     }
   }
 
