@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.26 - 2026-12-29
+
+- Casa 3D: lente animata che distingue riscaldamento e acqua calda.
+- Casa 3D: traliccio in prospettiva dietro la pompa di calore; valori delle batterie accanto alle batterie (se il riquadro non è stato spostato a mano).
+- Casa 3D: tolto il secondo serbatoio sulla porta quando c'è il bollitore.
+- Sezione: unità esterna più piccola, traliccio in prospettiva più indietro.
+- Le linee animate scorrono senza scatti.
+
 ## 0.1.25 - 2026-12-28
 
 - Nella Casa 3D tolto il percorso dei cavi sopra i pannelli, che sembrava una griglia: resta la discesa dalla gronda al quadro.

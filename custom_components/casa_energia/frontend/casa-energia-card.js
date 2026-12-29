@@ -20,6 +20,7 @@ ${CHART_CSS}
 .nohead .pal{top:auto;bottom:8px;right:auto;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:rgba(10,18,28,.55)}
 .nohead .pal .i{width:15px;height:15px}
 .bolla{animation:bolla 2.2s linear infinite}@keyframes bolla{from{transform:translateY(0);opacity:1}to{transform:translateY(var(--su));opacity:.1}}@media (prefers-reduced-motion:reduce){.bolla{animation:none}}
+.calore{animation:calore 1.8s ease-in-out infinite}@keyframes calore{0%{transform:translateY(5px);opacity:0}40%{opacity:1}100%{transform:translateY(-7px);opacity:0}}.goccia{animation:goccia .9s linear infinite}@keyframes goccia{from{transform:translateY(0);opacity:1}to{transform:translateY(22px);opacity:.15}}.onda{animation:onda 1.6s linear infinite}@keyframes onda{to{transform:translateX(24px)}}.alone{animation:alone 1.8s ease-out infinite;transform-origin:0 0}@keyframes alone{from{transform:scale(.94);opacity:.8}to{transform:scale(1.18);opacity:0}}@media (prefers-reduced-motion:reduce){.calore,.goccia,.onda,.alone{animation:none}}
 .polsa{animation:polsa 1.8s ease-in-out infinite}@keyframes polsa{50%{opacity:.6}}
 .guard-blink{animation:guard .8s steps(1) infinite}@keyframes guard{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.guard-blink{animation:none}}
 .stage.nohead[data-look=schema] .pal{left:auto;right:8px;transform:none}
@@ -37,8 +38,10 @@ ${CHART_CSS}
 .stage .fv[data-box]{background:rgba(24,22,12,calc(.86*var(--bg,0)));box-shadow:0 0 0 1px rgba(255,209,82,calc(.6*var(--bg,0))),0 0 14px rgba(255,200,60,calc(.4*var(--bg,0)));text-shadow:0 1px 6px rgba(5,10,16,.9)}
 :host([preview]) .stage .v.v[data-box]:hover::before,:host([preview]) .stage .fv[data-box]:hover{box-shadow:0 0 0 1.5px #5aa9ff}
 /* di giorno il cielo è chiaro: senza sfondo serve un'ombra più decisa sotto le scritte */
-.stage[data-sky=giorno] .v[data-box]{text-shadow:0 1px 2px rgba(5,22,45,.85),0 0 9px rgba(5,22,45,.6)}
+.stage[data-sky=giorno] .v[data-box]{text-shadow:0 1px 2px rgba(5,22,45,.95),0 0 4px rgba(5,22,45,.9),0 0 10px rgba(5,22,45,.75)}.stage[data-look=fedele] .v[data-box]{text-shadow:0 1px 2px rgba(5,14,28,.95),0 0 4px rgba(5,14,28,.9),0 0 10px rgba(5,14,28,.75)}
 [data-sky=notte] .astro{transform:translate(calc(var(--sx) - var(--rise,0px)*.6),calc(var(--sy) - var(--rise,0px)));transition:transform 2s}
+/* nella casa 3D i valori delle batterie stanno accanto alle batterie, in piccolo (se non li si è spostati) */
+.stage[data-look=fedele] .v.t.z:not([data-moved]){left:2.5%;right:auto;top:73.5%;text-align:left;display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;column-gap:4px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small{justify-content:flex-start;margin:0;font-size:10px;gap:3px}.stage[data-look=fedele] .v.t.z:not([data-moved]) small .i{width:11px;height:11px}.stage[data-look=fedele] .v.t.z:not([data-moved]) b{font-size:12.5px;font-weight:700;line-height:1.1;margin:0;white-space:nowrap}.stage[data-look=fedele] .v.t.z:not([data-moved]) span{grid-column:1/-1;font-size:9.5px;line-height:1.25;margin:0}
 .v.t.a{transform-origin:top left}.v.t.z{transform-origin:top right}.v.d.a{transform-origin:bottom left}.v.d.z{transform-origin:bottom right}
 :host([preview]) :is(.v,.fv)[data-box] *{cursor:move!important}
 :host([preview]) :is(.v,.fv)[data-box]{cursor:move!important;touch-action:none;user-select:none;pointer-events:auto}

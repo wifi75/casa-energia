@@ -153,6 +153,26 @@ function pipes(m, indoor) {
   }).join("");
 }
 
+/* ---------- lente: dice se la pompa di calore scalda la casa (pavimento radiante) o l'acqua (doccia) ---------- */
+function lens(m, cfg) {
+  const heat = m.heat === "heating", col = heat ? "#ff8a3c" : "#38bdf8", [x, y] = P(150, 178), R = 34;
+  let art = "";
+  if (heat) {
+    const coil = "M-22 10L2-3 9 1-15 14-8 18 16 5 23 9-1 22";
+    art += '<path d="M-30 10L0-6 30 10 0 26Z" fill="#8a6a4e" stroke="#c9a985"/>' + line(coil, "#ff6a1f", 6, 'opacity=".5" style="filter:blur(2px)"') + line(coil, col, 2.6) + line(coil, "#fff", 1.2, 'class="ff" stroke-dasharray="7 9"');
+    art += [-12, 0, 12].map((dx, i) => `<path class="calore" d="M${dx} 2c-3-4 3-7 0-11s3-7 0-11" fill="none" stroke="#ff9d52" stroke-width="2.2" stroke-linecap="round" style="animation-delay:-${i * 0.6}s"/>`).join("");
+  } else {
+    art += '<path d="M-14-24h14q8 0 8 8v3" fill="none" stroke="#cfd6dd" stroke-width="3.5" stroke-linecap="round"/><path d="M0-12h16l-3 6H3Z" fill="#cfd6dd"/>';
+    for (let i = 0; i < 9; i++) art += `<path class="goccia" d="M${3 + (i % 3) * 5} -3v4" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round" style="animation-delay:-${f((i % 3) * 0.23 + Math.floor(i / 3) * 0.3)}s"/>`;
+    art += `<g clip-path="url(#lente)"><path class="onda" d="M-48 20q6-5 12 0${"t12 0".repeat(7)}" fill="none" stroke="#38bdf8" stroke-width="2.4"/></g>`;
+  }
+  const word = say(cfg, heat ? "riscaldamento" : "acqua calda"), label = word.charAt(0).toUpperCase() + word.slice(1);
+  const link = heat ? [P(130, 156, 4), P(150, 176, 14)] : [P(96, 158, 6), P(142, 174, 14)];
+  return `<g data-e="${esc(cfg.pdc.mode || "")}" class="lens" data-fn="${m.heat}">${line(path(link), col, 1.4, 'class="ff" stroke-dasharray="3 5"')}`
+    + `<g transform="translate(${f(x)} ${f(y)}) scale(.75)"><clipPath id="lente"><circle r="${R - 2}"/></clipPath><circle r="${R}" fill="#0f1720" stroke="${col}" stroke-width="2"/>`
+    + `<circle class="alone" r="${R + 3}" fill="none" stroke="${col}" stroke-width="2"/>${art}</g>${tag([x, y + R * 0.75 + 6], esc(label), col)}</g>`;
+}
+
 /* ---------- climatizzatori sotto le finestre di destra ---------- */
 function clima(unit, y1) {
   const X = 120, y0 = y1 - 30, d = 9, z0 = 6, z1 = 26, on = unit.active;
@@ -252,5 +272,9 @@ export function casa(m, cfg, prefix) {
   const load = m.loads.find((l) => l.kind === "car");
   if (load && cfg.car) extra += charge(load, cfg, prefix);
   extra += wallSiren(m, prefix);
-  return BASE_ART.scene("fedele", prefix, false, { noWindow: levels.length > 0, noDoor: indoor, fullRoof: roof }).replace("<!--dietro-->", behind).replace("<!--fine-->", `${extra}<!--fine-->`);
+  if (m.pdc && m.heat !== "standby") extra += lens(m, cfg);
+  let art = BASE_ART.scene("fedele", prefix, false, { noWindow: levels.length > 0, noDoor: indoor, fullRoof: roof });
+  /* con il bollitore al posto della porta, il serbatoio del disegno di partenza sarebbe un doppione */
+  if (indoor) art = art.replaceAll('class="k-dhw"', 'class="k-dhw" style="display:none"');
+  return art.replace("<!--dietro-->", behind).replace("<!--fine-->", `${extra}<!--fine-->`);
 }

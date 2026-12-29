@@ -1,6 +1,11 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.26", [
+    "Nella casa 3D una lente animata dice se la pompa di calore scalda la casa o l’acqua.",
+    "Traliccio in prospettiva dietro la pompa di calore; i valori delle batterie stanno accanto alle batterie.",
+    "Le animazioni delle linee scorrono senza scatti.",
+  ]],
   ["0.1.25", [
     "Nella casa 3D i cavi non passano più sopra i pannelli.",
   ]],
