@@ -7,6 +7,8 @@ export const LOOKS = [["casa", "Casa 3D"], ["sezione", "Casa in sezione"], ["sch
 export const CHART_KINDS = [["curva", "Curva"], ["barre", "Barre"], ["striscia", "Striscia"]];
 const percent = (v, fallback) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : fallback);
 
+const PDC_IDLE = ["standby", "off", "idle", "remote_deactivation", "protection"];
+
 /* Iconcina di ogni riquadro sul disegno: si può nascondere o ridimensionare (50–200%). */
 export const ICON_BOXES = ["solar", "fv", "battery", "grid", "home"];
 const icons = (v) => Object.fromEntries(ICON_BOXES.map((k) => {
@@ -213,6 +215,9 @@ export function computeModel(config, states, now) {
 
   const modeState = c.pdc.mode && known(states[c.pdc.mode]) ? states[c.pdc.mode].state : "";
   const pdc = loads.find((x) => x.kind === "pdc") || null;
+  /* Il circolatore da solo consuma qualche decina di watt: se il sensore della funzione dice che la pompa
+     è ferma, comanda lui e non il consumo. */
+  if (pdc && PDC_IDLE.includes(modeState)) pdc.active = false;
   const heat = !pdc || !pdc.active ? "standby" : ["dhw", "thermal_disinfection"].includes(modeState) ? "dhw" : "heating";
 
   return {

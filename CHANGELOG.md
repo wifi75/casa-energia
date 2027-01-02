@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.34 - 2027-01-02
+
+- Corretto: la pompa di calore risultava in funzione per il solo consumo del circolatore. Se il sensore della funzione dice standby, spento o disattivata, è ferma.
+
 ## 0.1.33 - 2026-12-29
 
 - Corretto: all’apertura le scritte dei riquadri si spostavano di lato prima di fermarsi.

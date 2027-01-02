@@ -1,6 +1,9 @@
 /* Testi delle pagine «Novità» e «Cosa puoi fare». A ogni versione si aggiunge una voce in cima a NEWS
    (e la guida, se cambia cosa si può fare); le traduzioni stanno in i18n.js. */
 export const NEWS = [
+  ["0.1.34", [
+    "La pompa di calore non risulta più in funzione quando gira solo il circolatore: se il sensore della funzione dice standby, è ferma.",
+  ]],
   ["0.1.33", [
     "Aprendo Home Assistant le scritte dei riquadri stanno subito al loro posto, senza scorrere di lato.",
   ]],

@@ -197,3 +197,12 @@ test("i kWh di rete di oggi sono facoltativi e riportati in kWh", () => {
   assert.equal(m.grid.imported, 15.5);
   assert.equal(m.grid.exported, null);
 });
+
+test("pompa di calore: col sensore in standby il solo circolatore non la accende", () => {
+  const cfg = normalizeConfig({ pdc: { mode: "sensor.funzione" }, loads: [{ kind: "pdc", power: "sensor.pdc", threshold: 5 }] });
+  const at = (mode) => computeModel(cfg, { "sensor.funzione": { state: mode, attributes: {} }, "sensor.pdc": { state: "48", attributes: { unit_of_measurement: "W" } } }, 0);
+  assert.equal(at("standby").heat, "standby");
+  assert.equal(at("standby").pdc.active, false);
+  assert.equal(at("heating").heat, "heating");
+  assert.equal(at("unavailable").pdc.active, true);
+});
